@@ -1,0 +1,2225 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not Defterim</title>
+<!-- Telefonda Ink Free yok: el yazısı görünümü için yedek yazı tipi (internet yoksa sessizce atlanır) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<style>
+  :root {
+    /* Bu üç renk ve yazı tipi "ayarlar" penceresinden değiştirilir */
+    --paper: #f5f4dc;
+    --paper-deep: color-mix(in srgb, var(--paper) 93%, #4a4520);
+    --ink: #1b1b1b;
+    --ink-soft: #6d6c5c;
+    --hl: #bcd8ff;        /* belirginlik (üzerine gelince) rengi */
+    --hl-prio: #f7e27a;   /* öncelik kutusu rengi */
+    --side: #f5e8dc;      /* sağ bölüm (etkinlik, alışveriş, muhasebe) rengi */
+    --blue: #2f6fe0;
+    --purple: #8b4fd8;
+    --red: #e5484d;
+    --green: #22a559;
+    --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    --hand: "Ink Free", "Segoe Print", "Bradley Hand", "Patrick Hand", "Comic Sans MS", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper-deep);
+    color: var(--ink);
+    font-family: var(--hand);
+    font-size: 19px;
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  :focus-visible { outline: 2px dashed var(--blue); outline-offset: 2px; }
+
+  .paper {
+    position: relative;
+    max-width: 1240px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 22px 44px 26px;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px #dedcb8, 0 8px 30px rgba(60, 55, 10, .12);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Tıklanarak değiştirilebilen alanlar */
+  .editable {
+    border-radius: 6px;
+    transition: background .15s;
+    cursor: text;
+  }
+  .editable:hover, .editable:focus, .editable:focus-within { background: var(--hl); outline: none; }
+  [data-ph]:empty::before { content: attr(data-ph); color: #a9a78a; }
+
+  /* ---------- Üst kısım ---------- */
+  header {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--ink);
+    border-radius: 0 0 40px 3px / 0 0 4px 3px;
+  }
+  .title {
+    flex: 1;
+    min-width: 0;
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 2px 12px;
+    overflow-wrap: anywhere;
+  }
+  .datebox { display: flex; align-items: center; gap: 2px; position: relative; flex: none; }
+  .date {
+    font-size: 24px;
+    font-weight: 700;
+    padding: 2px 10px;
+    text-align: center;
+    cursor: pointer;
+    line-height: 1.15;
+  }
+  .date small { display: block; font-size: 15px; font-weight: 400; color: var(--ink-soft); }
+  .nav { font-size: 28px; line-height: 1; padding: 4px 8px; color: var(--ink-soft); border-radius: 6px; }
+  .nav:hover { background: var(--hl); color: var(--ink); }
+  #datePick { position: absolute; right: 40px; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  /* ---------- Orta kısım ---------- */
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 48px;
+    padding-top: 18px;
+    align-items: start;
+  }
+  /* sağ taraf ayrı renkte bir bölüm */
+  .cols > aside {
+    align-self: stretch;
+    background: var(--side);
+    border-radius: 16px;
+    padding: 14px 16px 6px;
+    margin-top: -4px;
+  }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
+  h2 { font-size: 22px; margin: 0; letter-spacing: .5px; }
+  .tasks h2 { color: var(--ink); font-weight: 700; font-size: 21px; }
+  .title-row { display: flex; align-items: center; gap: 12px; }
+  .pill {
+    border: 2.5px solid var(--ink);
+    border-radius: var(--wobble);
+    padding: 1px 12px 2px;
+    font-size: 16px; font-weight: 700;
+    background: #fffbe0;
+    transition: background .12s, transform .12s;
+  }
+  .pill:hover:not(:disabled) { background: var(--hl); transform: translateY(-1px); }
+  .pill:disabled { opacity: .35; cursor: default; }
+  .carry-msg {
+    margin: 8px 0 0; padding: 6px 10px;
+    border: 2px dashed var(--green); border-radius: 10px;
+    background: #e9f6dc; font-size: 16px;
+  }
+  .carry-msg[hidden] { display: none; }
+  .carry-msg button { text-decoration: underline; font-weight: 700; margin-left: 8px; }
+  .tasks .sec-head { flex-wrap: wrap; row-gap: 6px; }
+
+  /* yapılacak görev sayacı (Görevler yazısının yanında) */
+  .task-count {
+    font-size: 15px; font-weight: 700; white-space: nowrap;
+    padding: 0 9px; border-radius: 12px;
+    background: var(--ink); color: var(--paper);
+  }
+  .task-count.all-done { background: var(--green); color: #fff; }
+  .task-count[hidden] { display: none; }
+
+  /* yazdır düğmesi: sayfanın sağ üst köşesi */
+  .print-btn {
+    position: absolute; top: 12px; right: 5px;
+    width: 34px; height: 34px; border-radius: 8px;
+    display: grid; place-items: center; color: var(--ink-soft);
+  }
+  .print-btn:hover { background: var(--hl); color: var(--ink); }
+  .print-btn svg { width: 24px; height: 24px; }
+  #notesPrint { display: none; }
+
+  /* gün seçme menüsü (devret ve tek görevi taşıma) */
+  #dayMenu { position: absolute; z-index: 20; width: min(290px, calc(100vw - 16px)); right: auto; top: 0; }
+  #dayMenu .menu-title { font-size: 14px; color: var(--ink-soft); padding: 2px 10px 4px; font-family: "Segoe UI", Arial, sans-serif; }
+  #dayMenu button small { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+  .day-pick { display: flex; gap: 6px; padding: 2px 6px 4px; }
+  .day-pick input {
+    flex: 1; min-width: 0; font-size: 16px; padding: 2px 4px;
+    border: 2px solid var(--ink); border-radius: 8px; background: #fffbe0;
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  #dayMenu .day-pick button { border: 2px solid var(--purple); padding: 0 12px; font-weight: 700; justify-content: center; }
+  .round.move { color: var(--ink-soft); width: 26px; height: 26px; }
+  .round.move:hover { background: var(--hl); color: var(--ink); }
+  .round.move svg { width: 15px; height: 15px; }
+
+  .round {
+    width: 30px; height: 30px; flex: none;
+    display: inline-grid; place-items: center;
+    border: 2.5px solid currentColor;
+    border-radius: 50%;
+    font-family: Arial, sans-serif;
+    font-size: 20px; font-weight: 700; line-height: 1;
+    transition: transform .12s, background .12s;
+  }
+  .round:hover { transform: scale(1.12); }
+  .round.add { color: var(--blue); }
+  .round.add:hover { background: #dbe7fb; }
+  .round.del { color: var(--red); width: 26px; height: 26px; font-size: 15px; }
+  .round.del:hover { background: #fbdcdd; }
+  .round.dark { color: var(--ink); }
+  .round.dark:hover { background: var(--hl); }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  .task {
+    display: grid;
+    grid-template-columns: 38px 38px minmax(0, 1fr) auto 26px 26px;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 0;
+  }
+  .box {
+    width: 38px; height: 38px;
+    border: 2.5px solid var(--ink);
+    border-radius: var(--wobble);
+    background: transparent;
+    display: grid; place-items: center;
+    text-align: center;
+    font-weight: 700;
+    font-size: 21px;
+    padding: 0;
+  }
+  /* öncelik kutuları her zaman renkli (üzerine gelmeye gerek yok) */
+  input.prio { color: var(--blue); cursor: text; background: var(--hl-prio); }
+  input.prio.urgent { color: var(--red); }
+  input.prio::placeholder { color: #c9c7a6; font-weight: 400; text-align: center; }
+  .check svg { width: 30px; height: 30px; overflow: visible; }
+  .check .tick { stroke: var(--green); stroke-width: 4.5; fill: none; stroke-linecap: round; stroke-linejoin: round; display: none; }
+  .check .dash { stroke: var(--red); stroke-width: 3.5; stroke-linecap: round; opacity: .75; }
+  .check[aria-pressed="true"] .tick { display: block; }
+  .check[aria-pressed="true"] .dash { display: none; }
+  .check:hover { background: #fffbe0; }
+
+  .text {
+    min-height: 34px;
+    padding: 2px 6px;
+    border-bottom: 2px dashed var(--ink);
+    border-radius: 6px 6px 0 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .task.done .text {
+    text-decoration: line-through;
+    text-decoration-color: var(--red);
+    text-decoration-thickness: 2.5px;
+    color: var(--ink-soft);
+  }
+  .hint { color: #a9a78a; margin: 14px 0 0; font-size: 17px; }
+  .done-sep {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--ink); font-size: 19px; font-weight: 700;
+    margin: 14px 0 2px;
+  }
+  .done-sep::after { content: ""; flex: 1; border-top: 2px dotted var(--ink); }
+
+  /* ---------- Görev listeleri ---------- */
+  .group { margin: 4px 0 14px; }
+  .group-head {
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 2.5px solid var(--ink);
+    padding: 2px 0 4px;
+  }
+  .fold {
+    width: 24px; height: 24px; flex: none;
+    font-family: Arial, sans-serif; font-size: 14px;
+    border-radius: 6px; transition: transform .15s;
+  }
+  .fold:hover { background: var(--hl); }
+  .group.collapsed .fold { transform: rotate(-90deg); }
+  .group-name {
+    flex: 1; min-width: 0;
+    font-size: 20px; font-weight: 700;
+    padding: 0 6px; overflow-wrap: anywhere;
+  }
+  .group-count { color: var(--ink-soft); font-size: 15px; white-space: nowrap; }
+  .group .round.add { width: 26px; height: 26px; font-size: 17px; }
+  .group-body { padding-left: 14px; border-left: 3px solid color-mix(in srgb, var(--ink) 15%, transparent); margin-left: 11px; }
+  .group.collapsed .group-body { display: none; }
+  .group-empty { color: #a9a78a; font-size: 16px; margin: 8px 0 2px; }
+  .main-sep { border-top: 2px dotted color-mix(in srgb, var(--ink) 35%, transparent); margin: 6px 0 2px; }
+  .del-list.confirm { width: auto; border-radius: 12px; padding: 0 8px; font-family: inherit; font-size: 14px; }
+
+  .cat-sel {
+    max-width: 130px;
+    font-size: 15px;
+    padding: 1px 4px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: #fffbe0;
+    cursor: pointer;
+  }
+  .cat-sel.empty { border-style: dashed; color: var(--ink-soft); background: transparent; }
+  .cat-sel:hover, .cat-sel:focus { background: var(--hl); outline: none; }
+  @media (max-width: 760px) {
+    .cat-sel { max-width: 76px; font-size: 13px; }
+    .task { gap: 6px; grid-template-columns: 32px 32px minmax(0, 1fr) auto 26px 26px; }
+    .task .box { width: 32px; height: 32px; font-size: 18px; }
+    .task .check svg { width: 24px; height: 24px; }
+  }
+  .cat-sel option { font-family: "Segoe UI", Arial, sans-serif; background: #fffdf0; color: var(--ink); }
+  #moveMenu { position: fixed; z-index: 20; }
+  #moveMenu .menu-title { font-size: 14px; color: var(--ink-soft); padding: 2px 10px 4px; }
+  .tx { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tx { flex-wrap: wrap; row-gap: 3px; }
+  .tx .text { flex: 1 1 140px; min-width: 0; }
+  .tag {
+    flex: none; font-size: 13px; padding: 0 7px; border-radius: 10px;
+    border: 1.5px solid var(--ink-soft); color: var(--ink-soft);
+    max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ---------- Saatli etkinlikler ---------- */
+  /* ---------- Sağ sütun: isteğe bağlı bölümler ---------- */
+  .side-head { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 36px; margin-bottom: 8px; }
+  .side-hint { flex: 1; margin: 0; color: #a9a78a; font-size: 16px; }
+  .side-hint[hidden] { display: none; }
+  .round.purple { color: var(--purple); }
+  .round.purple:hover, .round.purple[aria-expanded="true"] { background: #ece0fb; }
+  .addmenu { position: relative; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 10;
+    min-width: 210px;
+    background: #fffdf0;
+    border: 2.5px solid var(--purple);
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(60, 40, 90, .18);
+    padding: 6px;
+    display: flex; flex-direction: column;
+  }
+  .menu[hidden] { display: none; }
+  .menu button {
+    text-align: left; padding: 6px 10px; border-radius: 8px; font-size: 18px;
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .menu button:hover:not(:disabled) { background: #ece0fb; }
+  .menu button:disabled { color: #b8b69c; cursor: default; }
+  .menu button:disabled::after { content: "eklendi"; font-size: 14px; }
+  .side-sec { margin-bottom: 30px; }
+  .side-sec[hidden] { display: none; }
+  .side-sec .sec-head { border-bottom: 3px solid var(--ink); padding-bottom: 6px; margin-bottom: 4px; }
+  .side-sec h2 { font-size: 20px; white-space: nowrap; }
+  .side-sec .tools { display: flex; gap: 7px; align-items: center; margin-left: auto; white-space: nowrap; }
+  .remove-sec.confirm { color: var(--red); text-decoration-color: var(--red); }
+
+  .shop-item {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 26px;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 0;
+  }
+  .shop-item .box { width: 30px; height: 30px; }
+  .shop-item .check svg { width: 22px; height: 22px; }
+  .shop-item .text { min-height: 30px; font-size: 18px; }
+  .shop-item.done .text {
+    text-decoration: line-through; text-decoration-color: var(--red);
+    text-decoration-thickness: 2.5px; color: var(--ink-soft);
+  }
+  .ev {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr) 26px;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 0;
+  }
+  input.clock {
+    width: 86px;
+    border: 2.5px solid #000;
+    border-radius: 6px;
+    background: #000;
+    color: #39ff6e;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 2px 4px;
+    text-align: center;
+    text-shadow: 0 0 6px rgba(57, 255, 110, .75);
+    cursor: text;
+  }
+  input.clock::placeholder { color: #1f8a43; }
+  input.clock:focus { outline: 2px dashed var(--blue); outline-offset: 2px; }
+  .ev .name {
+    min-height: 30px;
+    padding: 1px 6px;
+    border-bottom: 2px dashed var(--ink);
+    border-radius: 6px 6px 0 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font-size: 18px;
+  }
+
+  /* ---------- Günlük muhasebe ---------- */
+  .gear { font-size: 14px; color: var(--ink-soft); text-decoration: underline dotted; padding: 2px 4px; border-radius: 6px; }
+  .gear:hover { background: var(--hl); color: var(--ink); }
+
+  .cats { border: 2px dashed var(--ink-soft); border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 16px; }
+  .cats[hidden] { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 2px solid var(--ink); border-radius: 14px; padding: 0 4px 0 9px; background: #fffbe0; }
+  .chip button { color: var(--red); font-family: Arial, sans-serif; font-weight: 700; padding: 0 4px; }
+  .catadd { display: flex; gap: 6px; }
+  .catadd input { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid var(--ink); background: transparent; padding: 2px 4px; }
+  .catadd button { border: 2px solid var(--ink); border-radius: 10px; padding: 0 10px; }
+  .catadd button:hover { background: var(--hl); }
+
+  /* Her harcama iki satır: üstte ne alındığı, altta kategori ve tutar */
+  .exp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px 26px;
+    grid-template-areas: "desc desc del" "cat amt .";
+    gap: 4px 8px;
+    align-items: center;
+    padding: 8px 0 10px;
+    border-bottom: 1.5px dotted #c9c7a6;
+  }
+  .exp .desc { grid-area: desc; text-align: left !important; font-weight: 700; }
+  .exp .desc::placeholder { color: #a9a78a; font-weight: 400; }
+  .exp select { grid-area: cat; font-size: 16px !important; color: var(--ink-soft); }
+  .exp .amt { grid-area: amt; }
+  .exp .round.del { grid-area: del; }
+  .exp select, .exp input {
+    width: 100%;
+    border: 0;
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    padding: 2px 2px;
+    border-radius: 6px 6px 0 0;
+    font-size: 18px;
+  }
+  .exp select { cursor: pointer; }
+  .exp select option { background: var(--paper); font-family: "Segoe UI", Arial, sans-serif; }
+  .exp input { text-align: right; }
+  .exp select:hover, .exp input:hover, .exp select:focus, .exp input:focus { background: var(--hl); outline: none; }
+  .total {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-top: 3px solid var(--ink);
+    margin-top: 10px; padding-top: 8px;
+    font-size: 23px; font-weight: 700;
+  }
+
+  /* ---------- Gün sonu notları ---------- */
+  .notes { margin-top: 34px; flex: 1; display: flex; flex-direction: column; }
+  .notes .sec-head { justify-content: flex-start; margin-bottom: 4px; }
+  .pencil { width: 34px; height: 34px; border: 2.5px solid var(--ink); border-radius: var(--wobble); display: grid; place-items: center; flex: none; }
+  .pencil svg { width: 20px; height: 20px; }
+  textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 230px;
+    resize: vertical;
+    border: 0;
+    background: repeating-linear-gradient(to bottom, transparent 0 37px, rgba(80, 75, 30, .2) 37px 38px);
+    line-height: 38px;
+    font-size: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    cursor: text;
+  }
+  textarea::placeholder { color: #a9a78a; }
+  textarea:hover, textarea:focus { background-color: color-mix(in srgb, var(--hl) 22%, transparent); outline: none; }
+
+  /* ---------- Ayarlar penceresi ---------- */
+  dialog#settings {
+    width: min(440px, calc(100vw - 32px));
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 20px 22px;
+    font-family: var(--hand);
+    box-shadow: 0 16px 40px rgba(30, 25, 0, .3);
+  }
+  dialog#settings::backdrop { background: rgba(30, 28, 10, .35); }
+  #settings h2 { font-size: 24px; margin: 0 0 14px; }
+  .set-row { margin-bottom: 16px; }
+  .set-row > label, .set-row > .lbl { display: block; font-weight: 700; margin-bottom: 6px; }
+  .set-row small { display: block; color: var(--ink-soft); font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; margin-top: -3px; margin-bottom: 6px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sw {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    transition: transform .12s;
+  }
+  .sw:hover { transform: scale(1.12); }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5.5px var(--ink); }
+  .swatches input[type="color"] {
+    width: 40px; height: 34px; padding: 0 2px; border: 2px dashed var(--ink-soft);
+    border-radius: 8px; background: transparent; cursor: pointer;
+  }
+  #fontSel {
+    width: 100%; font-size: 19px; padding: 4px 6px;
+    border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); cursor: pointer;
+  }
+  .set-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .set-actions button { border: 2.5px solid var(--ink); border-radius: 10px; padding: 3px 14px; font-weight: 700; }
+  .set-actions button:hover { background: var(--hl); }
+  #resetSet { border-style: dashed !important; font-weight: 400 !important; }
+
+  footer {
+    display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
+    margin-top: 18px; font-size: 14px; color: var(--ink-soft);
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  footer button { text-decoration: underline dotted; color: inherit; }
+  footer button:hover { color: var(--ink); }
+  #status { margin-left: auto; }
+
+  @media (max-width: 760px) {
+    body { font-size: 18px; }
+    .paper { padding: 16px; }
+    header { flex-direction: column; align-items: stretch; gap: 4px; padding-left: 30px; padding-right: 30px; }
+    .title { font-size: 34px; }
+    .datebox { justify-content: center; }
+    .cols { grid-template-columns: 1fr; gap: 28px; }
+  }
+
+  /* ---------- Yazdırma (çıktı) görünümü ---------- */
+  /* ---------- Kategorileri sürükleyerek sıralama ---------- */
+  .grip {
+    width: 22px; height: 28px; flex: none; border-radius: 6px;
+    font-family: Arial, sans-serif; font-size: 18px; line-height: 1;
+    color: var(--ink-soft); cursor: grab; touch-action: none; user-select: none;
+  }
+  .grip:hover { background: var(--hl); color: var(--ink); }
+  .group.dragging {
+    position: relative; z-index: 5; border-radius: 10px;
+    background: color-mix(in srgb, var(--hl) 40%, var(--paper));
+    box-shadow: 0 10px 26px rgba(40, 35, 0, .22);
+  }
+  .group.dragging .grip { cursor: grabbing; }
+  body.drag-on { user-select: none; cursor: grabbing; }
+
+  /* ---------- Devir izleri ---------- */
+  .from-badge {
+    flex: none; font-size: 13px; padding: 0 7px; border-radius: 10px; white-space: nowrap;
+    border: 1.5px dashed var(--purple); color: var(--purple); background: transparent;
+  }
+  .from-badge:hover { background: #ece0fb; }
+  .ghost {
+    display: grid; grid-template-columns: 38px minmax(0, 1fr) auto 26px;
+    gap: 12px; align-items: center; padding: 6px 0; color: var(--ink-soft);
+  }
+  .ghost .arrow { width: 38px; text-align: center; font-family: Arial, sans-serif; font-size: 20px; color: var(--purple); }
+  .ghost .gtext { overflow-wrap: anywhere; font-size: 18px; }
+  .ghost .gwhere { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; font-size: 14px; }
+  .ghost .gwhere button { text-decoration: underline; font-weight: 700; color: var(--purple); font-size: 14px; }
+  .ghost .gwhere .gnote { white-space: nowrap; }
+  .moved-sep { color: var(--purple) !important; }
+  .moved-sep::after { border-top-color: var(--purple) !important; }
+  @media (max-width: 760px) {
+    .ghost { grid-template-columns: 24px minmax(0, 1fr) 26px; gap: 6px; }
+    .ghost .arrow { width: 24px; }
+    .ghost .gwhere { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+    .ghost .round.del { grid-column: 3; grid-row: 1; }
+  }
+
+  /* ---------- Devreden notlar ---------- */
+  .carried-notes {
+    border: 2px dashed var(--purple); border-radius: 12px;
+    padding: 8px 12px 10px; margin: 0 0 12px;
+    background: color-mix(in srgb, #ece0fb 45%, transparent);
+  }
+  .carried-notes[hidden] { display: none; }
+  .carried-notes .ch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 15px; color: var(--purple); font-weight: 700; }
+  .carried-notes .ch span { flex: 1 1 220px; min-width: 0; }
+  .carried-notes .ch button { text-decoration: underline; font-size: 14px; color: var(--purple); }
+  .carried-notes .cbody { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; line-height: 1.5; margin-top: 4px; }
+  .notes-off { font-size: 14px; color: var(--ink-soft); margin: 0 0 6px; font-family: "Segoe UI", Arial, sans-serif; }
+  .notes-off[hidden] { display: none; }
+  .notes-off button { text-decoration: underline; font-weight: 700; color: var(--purple); }
+
+  /* ---------- Saat seçici ---------- */
+  .time-pick { position: absolute; right: auto; top: 0; z-index: 25; width: min(300px, calc(100vw - 16px)); }
+  .time-pick .menu-title { font-size: 14px; color: var(--ink-soft); padding: 2px 6px; font-family: "Segoe UI", Arial, sans-serif; }
+  .tp-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 2px 4px 6px; }
+  .time-pick .tp-grid button {
+    justify-content: center; padding: 4px 0; font-size: 16px; border-radius: 6px;
+    font-family: Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums;
+  }
+  .time-pick .tp-grid button[aria-pressed="true"] { background: #000; color: #39ff6e; }
+  .time-pick .tp-grid button:disabled { color: #c9c7a6; }
+  .time-pick .tp-grid button:disabled::after { content: none; }
+  .tp-foot { display: flex; justify-content: space-between; padding: 2px 4px; }
+  .time-pick .tp-foot button { font-size: 14px; text-decoration: underline; padding: 2px 6px; }
+
+  /* ---------- Çevrimiçi durumu (sol üst köşe) ---------- */
+  .net {
+    position: absolute; top: 12px; left: 5px;
+    height: 34px; padding: 0 8px; border-radius: 8px;
+    display: flex; align-items: center; gap: 6px;
+    font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; color: var(--ink-soft);
+  }
+  .net svg { width: 22px; height: 22px; flex: none; }
+  .net .dot { width: 9px; height: 9px; border-radius: 50%; background: #9a9886; flex: none; }
+  .net[data-s="ok"] .dot { background: var(--green); }
+  .net[data-s="syncing"] .dot, .net[data-s="connecting"] .dot { background: #e0a020; }
+  .net[data-s="offline"] .dot, .net[data-s="error"] .dot { background: var(--red); }
+  .net[data-s="offline"], .net[data-s="error"] { color: var(--red); }
+  .net .nlabel { white-space: nowrap; }
+  @media (max-width: 760px) { .net .nlabel { display: none; } }
+  .local-note { flex-basis: 100%; }
+  .local-note[hidden] { display: none; }
+  .local-note a { color: var(--blue); font-weight: 700; }
+
+  @media print {
+    @page { margin: 12mm; }
+    .grip, .net, .from-badge, .ghost .gwhere button, .ghost .round, .carried-notes .ch button, .notes-off, .time-pick { display: none !important; }
+    .carried-notes { border: 1.5px dashed #777; background: none; }
+    .ghost { grid-template-columns: 30px minmax(0, 1fr) auto; }
+    body { background: #fff; font-size: 16px; min-height: 0; }
+    .paper { box-shadow: none; padding: 0; min-height: 0; max-width: none; background: #fff; }
+    /* düğmeler, ipuçları ve menüler kâğıtta görünmesin */
+    .round, .nav, .gear, .pill, .fold, .print-btn, .move-ph, .cat-sel, footer,
+    .hint, .side-hint, .group-empty, .group.empty, .carry-msg, .menu, .side-head { display: none !important; }
+    [data-ph]:empty::before { content: none; }
+    input::placeholder { color: transparent !important; }
+    .editable:hover, .editable:focus, textarea:hover { background: none !important; }
+    header { flex-direction: row; align-items: flex-end; padding: 0 0 8px; }
+    .title { font-size: 32px; }
+    .date { font-size: 20px; }
+    .cols { grid-template-columns: minmax(0, 1fr) 36%; gap: 24px; padding-top: 12px; }
+    .cols.no-side { grid-template-columns: 1fr; }
+    .cols.no-side > aside { display: none; }
+    .cols > aside { background: none; border: 1.5px solid #999; margin-top: 0; }
+    .task { grid-template-columns: 30px 30px minmax(0, 1fr); gap: 8px; padding: 4px 0; break-inside: avoid; }
+    .task .box { width: 30px; height: 30px; font-size: 17px; }
+    input.prio { background: none; }
+    .group.collapsed .group-body { display: block; }
+    input.clock { background: none; color: #000; text-shadow: none; border-color: #000; }
+    .ev, .shop-item, .exp { break-inside: avoid; }
+    .notes { margin-top: 20px; }
+    .notes textarea { display: none; }
+    #notesPrint { display: block; white-space: pre-wrap; font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; }
+    .notes.empty { display: none; }
+    .task-count { background: none; color: #000; border: 1.5px solid #000; }
+  }
+</style>
+</head>
+<body>
+<main class="paper">
+  <button class="net" id="netBadge" type="button" data-s="local" title="Kayıt durumu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg>
+    <span class="dot" aria-hidden="true"></span><span class="nlabel" id="netLabel">bu cihazda</span>
+  </button>
+  <button class="print-btn" id="printBtn" aria-label="Bu sayfayı yazdır" title="Bu sayfayı yazdır">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="2.5" y="9" width="19" height="8" rx="2"/><path d="M6 14h12v7H6z"/><path d="M18 12h.01"/></svg>
+  </button>
+  <header>
+    <div id="title" class="title editable" contenteditable="plaintext-only" spellcheck="false"
+         role="textbox" aria-label="Başlık" data-ph="BAŞLIK"></div>
+    <div class="datebox">
+      <button class="nav" id="prevDay" aria-label="Önceki gün" title="Önceki gün">‹</button>
+      <button class="date editable" id="dateBtn" title="Tarihi değiştir"></button>
+      <input type="date" id="datePick" tabindex="-1" aria-label="Tarih seç">
+      <button class="nav" id="nextDay" aria-label="Sonraki gün" title="Sonraki gün">›</button>
+    </div>
+  </header>
+
+  <div class="cols">
+    <section class="tasks" aria-label="Görevler">
+      <div class="sec-head">
+        <div class="title-row">
+          <h2>Görevler</h2>
+          <span class="task-count" id="taskCount" hidden></span>
+          <button class="pill" id="carryBtn" title="Bitmemiş görevleri seçeceğin bir güne taşı" aria-haspopup="menu">devret ›</button>
+        </div>
+        <div class="title-row">
+          <button class="pill" id="addListBtn" title="Adını senin vereceğin yeni bir görev listesi aç">listele</button>
+          <button class="round add" id="addTask" aria-label="Görev ekle" title="Görev ekle (listesiz)">+</button>
+        </div>
+      </div>
+      <p class="carry-msg" id="carryMsg" role="status" hidden></p>
+      <div class="menu" id="moveMenu" role="menu" hidden></div>
+      <ul id="taskList"></ul>
+      <p class="hint" id="taskHint">Görev eklemek için mavi + düğmesine tıkla.</p>
+    </section>
+
+    <aside>
+     <div class="side-head">
+      <p class="side-hint" id="sideHint">Etkinlik, alışveriş listesi veya muhasebe eklemek için mor + düğmesine tıkla.</p>
+      <div class="addmenu">
+        <button class="round purple" id="secBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Bölüm ekle" title="Bölüm ekle">+</button>
+        <div class="menu" id="secMenu" role="menu" hidden>
+          <button role="menuitem" data-sec="events">Etkinlik</button>
+          <button role="menuitem" data-sec="shopping">Alışveriş listesi</button>
+          <button role="menuitem" data-sec="money">Günlük muhasebe</button>
+        </div>
+      </div>
+     </div>
+
+     <section class="side-sec events" data-sec="events" aria-label="Saatli etkinlikler" hidden>
+      <div class="sec-head">
+        <h2>Etkinlikler</h2>
+        <div class="tools">
+          <button class="gear remove-sec" data-sec="events">kaldır</button>
+          <button class="round add" id="addEvent" aria-label="Etkinlik ekle" title="Etkinlik ekle">+</button>
+        </div>
+      </div>
+      <ul id="eventList"></ul>
+      <p class="hint" id="eventHint">Saatli bir etkinlik eklemek için + düğmesine tıkla.</p>
+     </section>
+
+     <section class="side-sec shop" data-sec="shopping" aria-label="Alışveriş listesi" hidden>
+      <div class="sec-head">
+        <h2>Alışveriş Listesi</h2>
+        <div class="tools">
+          <button class="gear remove-sec" data-sec="shopping">kaldır</button>
+          <button class="round dark" id="addShop" aria-label="Ürün ekle" title="Ürün ekle">+</button>
+        </div>
+      </div>
+      <ul id="shopList"></ul>
+      <p class="hint" id="shopHint">Alınacakları eklemek için + düğmesine tıkla.</p>
+     </section>
+
+     <section class="side-sec money" data-sec="money" aria-label="Günlük muhasebe" hidden>
+      <div class="sec-head">
+        <h2>Günlük Muhasebe</h2>
+        <div class="tools">
+          <button class="gear" id="catToggle" aria-expanded="false">kategoriler</button>
+          <button class="gear remove-sec" data-sec="money">kaldır</button>
+          <button class="round dark" id="addExp" aria-label="Harcama ekle" title="Harcama ekle">+</button>
+        </div>
+      </div>
+      <div class="cats" id="catPanel" hidden>
+        <div class="chips" id="catChips"></div>
+        <form class="catadd" id="catForm">
+          <input id="catInput" placeholder="Yeni kategori" maxlength="24" aria-label="Yeni kategori adı">
+          <button type="submit">Ekle</button>
+        </form>
+      </div>
+      <ul id="expList"></ul>
+      <p class="hint" id="expHint">Harcama eklemek için + düğmesine tıkla.</p>
+      <div class="total"><span>Toplam</span><span id="total">0,00 ₺</span></div>
+     </section>
+    </aside>
+  </div>
+
+  <section class="notes" aria-label="Gün sonu notları">
+    <div class="sec-head">
+      <span class="pencil" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1z"/><path d="M14 6l4 4"/></svg>
+      </span>
+    </div>
+    <p class="notes-off" id="notesOff" hidden>Bu günün notları sonraki günlere devredilmiyor. <button type="button" id="notesOn">yeniden devret</button></p>
+    <div class="carried-notes" id="carriedNotes" hidden></div>
+    <textarea id="notes" placeholder="Günlük notlar ve yarın için planlar…" spellcheck="false" aria-label="Gün sonu notları"></textarea>
+    <div id="notesPrint" aria-hidden="true"></div>
+  </section>
+
+  <footer>
+    <button id="settingsBtn">⚙ Ayarlar</button>
+    <button id="exportBtn">Yedeği indir</button>
+    <button id="importBtn">Yedekten yükle</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <span id="status" role="status"></span>
+    <span class="local-note" id="localNote" hidden></span>
+  </footer>
+</main>
+<div class="menu" id="dayMenu" role="menu" hidden></div>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <h2 id="setTitle">Ayarlar</h2>
+  <div class="set-row">
+    <span class="lbl">Sayfa rengi</span>
+    <div class="swatches" id="paperSw"></div>
+  </div>
+  <div class="set-row">
+    <span class="lbl">Belirginlik rengi</span>
+    <small>Bir yazının üzerine gelince veya tıklayınca çıkan renk</small>
+    <div class="swatches" id="hlSw"></div>
+  </div>
+  <div class="set-row">
+    <span class="lbl">Yan bölüm rengi</span>
+    <small>Etkinlik, alışveriş listesi ve muhasebenin olduğu sağ taraf</small>
+    <div class="swatches" id="sideSw"></div>
+  </div>
+  <div class="set-row">
+    <span class="lbl">Öncelik kutusu rengi</span>
+    <small>Sıra numarası / ! kutularının rengi</small>
+    <div class="swatches" id="prioSw"></div>
+  </div>
+  <div class="set-row">
+    <label for="fontSel">Yazı tipi</label>
+    <select id="fontSel"></select>
+  </div>
+  <div class="set-actions">
+    <button id="resetSet">Varsayılana dön</button>
+    <button id="closeSet">Tamam</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+  const KEY = 'notdefterim.v1';
+  const DEFAULT_CATS = ['Market', 'Yemek', 'Ulaşım', 'Kırtasiye', 'İhtiyaç', 'Sağlık', 'Fatura', 'Eğlence', 'Diğer'];
+  const $ = id => document.getElementById(id);
+  const el = (tag, props = {}, kids = []) => {
+    const n = Object.assign(document.createElement(tag), props);
+    kids.forEach(k => n.append(k));
+    return n;
+  };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  /* ---------- Tarih yardımcıları ---------- */
+  const toKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const shift = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return toKey(d); };
+
+  /* ---------- Veri ---------- */
+  function valid(d) {
+    return d && typeof d === 'object' && d.days && typeof d.days === 'object' && Array.isArray(d.categories);
+  }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (valid(d)) return d;
+    } catch (e) { /* depolama yoksa boş başla */ }
+    return { categories: [...DEFAULT_CATS], days: {} };
+  }
+  let state = load();
+  // Sonradan eklenen kategorileri mevcut deftere bir kez ekle (silersen geri gelmez)
+  function addCategoryOnce(flag, name) {
+    state.added = state.added || {};
+    if (state.added[flag]) return;
+    state.added[flag] = true;
+    if (state.categories.some(c => c.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return;
+    const i = state.categories.findIndex(c => c === 'Diğer');
+    if (i >= 0) state.categories.splice(i, 0, name); else state.categories.push(name);
+  }
+  addCategoryOnce('ihtiyac', 'İhtiyaç');
+  addCategoryOnce('saglik', 'Sağlık');
+  let cur = toKey(new Date());
+
+  const blank = () => ({ title: '', tasks: [], expenses: [], events: [], shopping: [], sections: {}, notes: '' });
+  // Sağ sütundaki isteğe bağlı bölümler ve her birinin listesi
+  const SEC_LIST = { events: 'events', shopping: 'shopping', money: 'expenses' };
+  function day() {
+    const d = state.days[cur] || (state.days[cur] = blank());
+    d.tasks = Array.isArray(d.tasks) ? d.tasks : [];
+    d.expenses = Array.isArray(d.expenses) ? d.expenses : [];
+    d.events = Array.isArray(d.events) ? d.events : [];     // eski kayıtlarda yok; boş liste olarak eklenir
+    d.shopping = Array.isArray(d.shopping) ? d.shopping : [];
+    d.sections = d.sections && typeof d.sections === 'object' ? d.sections : {};
+    // eski günlerde içi dolu olan bölümler açık sayılır
+    for (const [sec, key] of Object.entries(SEC_LIST)) if (d[key].length) d.sections[sec] = true;
+    return d;
+  }
+  const isEmpty = d => !d.title && !d.notes && !(d.tasks || []).length &&
+    !(d.expenses || []).length && !(d.events || []).length && !(d.shopping || []).length &&
+    !Object.values(d.sections || {}).some(Boolean);
+
+  let timer;
+  function writeNow() {
+    clearTimeout(timer);
+    for (const k of Object.keys(state.days)) if (k !== cur && isEmpty(state.days[k])) delete state.days[k];
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      status('Kaydedildi ✓');
+    } catch (e) {
+      status('Kaydedilemedi! "Yedeği indir" ile yedek al.');
+    }
+    if (typeof schedulePush === 'function') schedulePush();   // çevrimiçi deftere de gönder
+  }
+  // her değişiklik anında kaydedilir (veri küçük, beklemeye gerek yok)
+  function save() { writeNow(); }
+  function status(t) { $('status').textContent = t; }
+  window.addEventListener('pagehide', writeNow);
+  window.addEventListener('beforeunload', writeNow);
+
+  /* ---------- Başlık ve tarih ---------- */
+  const titleEl = $('title');
+  titleEl.addEventListener('input', () => {
+    if (!titleEl.textContent.trim()) titleEl.textContent = '';
+    day().title = titleEl.textContent.trim();
+    save();
+  });
+  titleEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); titleEl.blur(); } });
+
+  const pick = $('datePick');
+  $('dateBtn').addEventListener('click', () => {
+    pick.value = cur;
+    try { pick.showPicker(); } catch (e) { pick.style.pointerEvents = 'auto'; pick.focus(); pick.click(); }
+  });
+  pick.addEventListener('change', () => { if (pick.value) go(pick.value); });
+  $('prevDay').addEventListener('click', () => go(shift(cur, -1)));
+  $('nextDay').addEventListener('click', () => go(shift(cur, 1)));
+  function go(k) { writeNow(); cur = k; hideCarryMsg(); closeDayMenu(); renderAll(); }
+
+  function renderHeader() {
+    const d = fromKey(cur);
+    const main = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    let sub = d.toLocaleDateString('tr-TR', { weekday: 'long' });
+    if (cur === toKey(new Date())) sub += ' · bugün';
+    const btn = $('dateBtn');
+    btn.textContent = main;
+    btn.append(el('small', { textContent: sub }));
+    titleEl.textContent = day().title || '';
+    $('notes').value = day().notes || '';
+    renderCarriedNotes();
+  }
+
+  /* ---------- Görevler ---------- */
+  const rank = p => p === '!' ? -1 : (/^\d+$/.test(p) ? Number(p) : Infinity);
+  // Önce bitmemişler, sonra tamamlananlar; her grubun içinde öncelik sırası
+  function sortTasks() {
+    const t = day().tasks;
+    t.map((x, i) => [x, i])
+      .sort((a, b) => (!!a[0].done - !!b[0].done) || rank(a[0].prio) - rank(b[0].prio) || a[1] - b[1])
+      .forEach(([x], i) => { t[i] = x; });
+  }
+  const CHECK_SVG = '<svg viewBox="0 0 30 30" aria-hidden="true"><path class="dash" d="M9 15h12"/><path class="tick" d="M5 16l7 8L27 3"/></svg>';
+  // küçük takvim + ok simgesi ("başka güne taşı")
+  const MOVE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 20H4V6h14v5"/><path d="M4 10h14M8 3v4M14 3v4"/><path d="M14 17h8M19 14l3 3-3 3"/></svg>';
+
+  // Görev listeleri bütün günlerde ortaktır (muhasebe kategorileri gibi):
+  // state.taskLists = [{ id, name, collapsed }], görev.list = liste id'si ('' = ana görevler)
+  const lists = () => (state.taskLists = Array.isArray(state.taskLists) ? state.taskLists : []);
+  const listOf = t => (t.list && lists().some(l => l.id === t.list)) ? t.list : '';
+  const listName = id => { const l = lists().find(x => x.id === id); return l ? (l.name || 'İsimsiz liste') : ''; };
+  // başka güne devredilmiş görevin bu günde kalan izi (movedTo: gittiği gün, movedId: oradaki görevin id'si)
+  const isGhost = t => !!(t && t.movedTo);
+  const shortDate = k => fromKey(k).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const longDate = k => fromKey(k).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+
+  // tek bir görev satırı oluşturur
+  function taskRow(t, showTag) {
+    const prio = el('input', {
+      className: 'box prio' + (t.prio === '!' ? ' urgent' : ''), value: t.prio || '', maxLength: 2,
+      placeholder: '#', title: 'Öncelik sırası (sayı veya !)', inputMode: 'text', autocomplete: 'off'
+    });
+    prio.setAttribute('aria-label', 'Öncelik sırası');
+    prio.addEventListener('input', () => {
+      let v = prio.value;
+      v = v.includes('!') ? '!' : v.replace(/\D/g, '').slice(0, 2);
+      prio.value = v; t.prio = v;
+      prio.classList.toggle('urgent', v === '!');
+      save();
+    });
+    prio.addEventListener('change', () => { renderTasks(); save(); });
+    prio.addEventListener('keydown', e => { if (e.key === 'Enter') prio.blur(); });
+    prio.addEventListener('focus', () => prio.select());
+
+    const check = el('button', { className: 'box check', innerHTML: CHECK_SVG, title: 'Tamamlanma durumu' });
+    check.setAttribute('aria-pressed', String(!!t.done));
+    check.setAttribute('aria-label', 'Tamamlandı');
+    check.addEventListener('click', () => { t.done = !t.done; renderTasks(); save(); });
+
+    const text = el('div', { className: 'text editable', textContent: t.text || '', spellcheck: false });
+    text.setAttribute('contenteditable', 'plaintext-only');
+    text.setAttribute('role', 'textbox');
+    text.setAttribute('aria-label', 'Görev');
+    text.dataset.ph = 'Görevi yaz…';
+    text.dataset.id = t.id;
+    text.addEventListener('input', () => {
+      if (!text.textContent.trim()) text.textContent = '';
+      t.text = text.textContent; save(); updateCarryBtn();
+    });
+    text.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addTask(t.id, listOf(t)); }
+      if (e.key === 'Backspace' && !text.textContent) { e.preventDefault(); removeTask(t.id, true); }
+    });
+
+    // başka bir günden devredildiyse: hangi günden geldiği (tıklayınca o güne gider)
+    const parts = [];
+    if (showTag && listOf(t)) parts.push(el('span', { className: 'tag', textContent: listName(listOf(t)) }));
+    parts.push(text);
+    if (t.from) {
+      let tip = `${longDate(t.from)} gününden devredildi`;
+      if (t.origin && t.origin !== t.from) tip += ` · ilk yazıldığı gün: ${longDate(t.origin)}`;
+      const badge = el('button', { type: 'button', className: 'from-badge', textContent: `devir: ${shortDate(t.from)}`, title: tip + ' (o güne git)' });
+      badge.setAttribute('aria-label', tip);
+      badge.addEventListener('click', () => go(t.from));
+      parts.push(badge);
+    }
+    const middle = parts.length > 1 ? el('div', { className: 'tx' }, parts) : text;
+
+    // muhasebedeki gibi: her görevin yanında kategori seçme kutusu
+    const move = el('select', { className: 'cat-sel', title: 'Kategori' });
+    move.setAttribute('aria-label', 'Görev kategorisi');
+    move.append(el('option', { value: '', textContent: 'kategori yok' }));
+    for (const L of lists()) move.append(el('option', { value: L.id, textContent: L.name || 'İsimsiz liste' }));
+    move.append(el('option', { value: '__new', textContent: '+ yeni kategori' }));
+    move.value = listOf(t);
+    move.classList.toggle('empty', !listOf(t));
+    move.addEventListener('change', () => {
+      if (move.value === '__new') {
+        // yeni kategori aç, görevi içine koy, adını yazman için imleci başlığa getir
+        const L = { id: uid(), name: '', collapsed: false };
+        lists().push(L);
+        t.list = L.id;
+        renderTasks(null, L.id); save();
+        return;
+      }
+      t.list = move.value;
+      const L = lists().find(x => x.id === t.list);
+      if (L) L.collapsed = false;
+      renderTasks(); save();
+    });
+
+    const del = el('button', { className: 'round del', textContent: '✕', title: 'Görevi sil' });
+    del.setAttribute('aria-label', 'Görevi sil');
+    del.addEventListener('click', () => removeTask(t.id));
+
+    // sadece bu görevi başka bir güne taşı (bitmiş görevlerde boş yer tutucu)
+    let dayBtn;
+    if (t.done) dayBtn = el('span', { className: 'move-ph' });
+    else {
+      dayBtn = el('button', { className: 'round move', innerHTML: MOVE_SVG, title: 'Bu görevi başka bir güne taşı' });
+      dayBtn.setAttribute('aria-label', 'Bu görevi başka bir güne taşı');
+      dayBtn.setAttribute('aria-haspopup', 'menu');
+      dayBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const today = toKey(new Date());
+        openDayMenu(dayBtn, 'Bu görevi şuraya taşı:', [
+          ['↩ geldiği gün', t.from],
+          ['‹ önceki gün', shift(cur, -1)],
+          ['bugün', today],
+          ['ertesi gün ›', shift(cur, 1)]
+        ], k => moveTasks([t], k));
+      });
+    }
+
+    return el('li', { className: 'task' + (t.done ? ' done' : '') }, [prio, check, middle, move, dayBtn, del]);
+  }
+
+  // bir listenin başlığı ve içindeki görevler
+  function groupBlock(L, open) {
+    const items = open.filter(t => listOf(t) === L.id);
+    const g = el('li', { className: 'group' + (L.collapsed ? ' collapsed' : '') + (items.length ? '' : ' empty') });
+    g.dataset.list = L.id;
+
+    // tutup sürükleyerek (veya ↑ ↓ tuşlarıyla) kategorinin sırasını değiştir
+    const grip = el('button', { type: 'button', className: 'grip', textContent: '⠿', title: 'Tutup sürükleyerek sırala (veya ↑ ↓ tuşları)' });
+    grip.setAttribute('aria-label', `${L.name || 'İsimsiz liste'} kategorisinin sırasını değiştir`);
+    grip.addEventListener('pointerdown', e => startGroupDrag(e, g));
+    grip.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const arr = lists(), i = arr.indexOf(L), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= arr.length) return;
+      arr.splice(i, 1); arr.splice(j, 0, L);
+      renderTasks(); save();
+      const again = $('taskList').querySelector(`.group[data-list="${L.id}"] .grip`);
+      if (again) again.focus();
+    });
+
+    const fold = el('button', { className: 'fold', textContent: '▾', title: 'Aç / kapat' });
+    fold.setAttribute('aria-expanded', String(!L.collapsed));
+    fold.addEventListener('click', () => { L.collapsed = !L.collapsed; renderTasks(); save(); });
+
+    const name = el('div', { className: 'group-name editable', textContent: L.name || '', spellcheck: false });
+    name.setAttribute('contenteditable', 'plaintext-only');
+    name.setAttribute('role', 'textbox');
+    name.setAttribute('aria-label', 'Liste adı');
+    name.dataset.ph = 'Liste adı…';
+    name.addEventListener('input', () => {
+      if (!name.textContent.trim()) name.textContent = '';
+      L.name = name.textContent.trim(); save();
+    });
+    name.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); L.collapsed = false; addTask(null, L.id); }
+    });
+
+    const count = el('span', { className: 'group-count', textContent: items.length ? `(${items.length})` : '' });
+
+    const add = el('button', { className: 'round add', textContent: '+', title: 'Bu listeye görev ekle' });
+    add.setAttribute('aria-label', 'Bu listeye görev ekle');
+    add.addEventListener('click', () => { L.collapsed = false; addTask(null, L.id); });
+
+    const del = el('button', { className: 'round del del-list', textContent: '✕', title: 'Listeyi sil (görevleri ana görevlere geçer)' });
+    del.setAttribute('aria-label', 'Listeyi sil');
+    let timer = null;
+    del.addEventListener('click', () => {
+      const used = Object.values(state.days).some(d => (d.tasks || []).some(t => t.list === L.id));
+      if (used && !del.classList.contains('confirm')) {
+        del.classList.add('confirm'); del.textContent = 'silinsin mi?';
+        timer = setTimeout(() => { del.classList.remove('confirm'); del.textContent = '✕'; }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      // listedeki görevler silinmez, bütün günlerde ana görevlere geçer
+      for (const d of Object.values(state.days)) for (const t of d.tasks || []) if (t.list === L.id) t.list = '';
+      state.taskLists = lists().filter(x => x !== L);
+      renderTasks(); save();
+    });
+
+    const body = el('ul', { className: 'group-body' });
+    for (const t of items) body.append(taskRow(t, false));
+    if (!items.length) body.append(el('li', { className: 'group-empty', textContent: 'Bu listeye görev eklemek için yanındaki + düğmesine tıkla.' }));
+
+    g.append(el('div', { className: 'group-head' }, [grip, fold, name, count, add, del]), body);
+    return g;
+  }
+
+  // Sürükleme: tutulan kategori parmağı/fareyi izler, bırakınca yeni sıra kaydedilir
+  function startGroupDrag(e, g) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const list = $('taskList'), grip = e.currentTarget;
+    try { grip.setPointerCapture(e.pointerId); } catch (err) { /* önemli değil */ }
+    g.classList.add('dragging');
+    document.body.classList.add('drag-on');
+    const groups = () => [...list.children].filter(x => x.classList.contains('group'));
+    const move = ev => {
+      const others = groups().filter(x => x !== g);
+      const before = others.find(o => { const r = o.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if (before) { if (g.nextElementSibling !== before) list.insertBefore(g, before); }
+      else if (others.length) { const last = others[others.length - 1]; if (last.nextElementSibling !== g) last.after(g); }
+      // ekranın kenarına gelince sayfayı kaydır
+      if (ev.clientY < 50) scrollBy(0, -14); else if (ev.clientY > innerHeight - 50) scrollBy(0, 14);
+    };
+    const end = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+      g.classList.remove('dragging');
+      document.body.classList.remove('drag-on');
+      const byId = new Map(lists().map(x => [x.id, x]));
+      const next = groups().map(x => byId.get(x.dataset.list)).filter(Boolean);
+      const changed = next.length === lists().length && next.some((x, i) => x !== lists()[i]);
+      if (changed) state.taskLists = next;
+      renderTasks();
+      if (changed) save();
+    };
+    // pencerenin tamamını dinle: parmak/fare tutamaçtan kaysa da sürükleme doğru biter
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+  }
+
+  // Devredilen görevin bu günde kalan izi: "→ 15 Kas'a devredildi"
+  function findTask(k, id) { const d = state.days[k]; return d && (d.tasks || []).find(x => x.id === id); }
+  function ghostRow(t) {
+    const target = findTask(t.movedTo, t.movedId);
+    // görev oradan da başka güne gittiyse son durağını bul
+    let last = t.movedTo, cur2 = target, hops = 0;
+    while (cur2 && isGhost(cur2) && hops++ < 60) { last = cur2.movedTo; cur2 = findTask(cur2.movedTo, cur2.movedId); }
+
+    const where = el('div', { className: 'gwhere' });
+    where.append(el('span', { className: 'gnote', textContent: `→ ${shortDate(t.movedTo)} gününe devredildi` }));
+    if (last !== t.movedTo) where.append(el('span', { className: 'gnote', textContent: `(şu an ${shortDate(last)})` }));
+    if (cur2 && cur2.done) where.append(el('span', { className: 'gnote', textContent: '· orada tamamlandı ✓' }));
+    const goBtn = el('button', { type: 'button', textContent: 'o güne git' });
+    goBtn.addEventListener('click', () => go(last));
+    where.append(goBtn);
+    if (target && !isGhost(target) && !target.done) {
+      const back = el('button', { type: 'button', textContent: 'buraya geri al', title: 'Görevi o günden bu güne geri taşı' });
+      back.addEventListener('click', () => {
+        const td = state.days[t.movedTo];
+        td.tasks = td.tasks.filter(x => x !== target);
+        delete t.movedTo; delete t.movedId;
+        if (target.prio) t.prio = target.prio;
+        if (target.list) t.list = target.list;
+        t.text = target.text;
+        renderTasks(); save();
+      });
+      where.append(back);
+    }
+    const del = el('button', { className: 'round del', textContent: '✕', title: 'Bu izi sil (görev diğer günde kalır)' });
+    del.setAttribute('aria-label', 'Devir izini sil');
+    del.addEventListener('click', () => { day().tasks = day().tasks.filter(x => x !== t); renderTasks(); save(); });
+    return el('li', { className: 'ghost' }, [
+      el('span', { className: 'arrow', textContent: '↪', ariaHidden: 'true' }),
+      el('span', { className: 'gtext', textContent: t.text || '' }),
+      where, del
+    ]);
+  }
+
+  function renderTasks(focusId, focusListName) {
+    const list = $('taskList');
+    list.textContent = '';
+    sortTasks();
+    const tasks = day().tasks;
+    const open = tasks.filter(t => !t.done && !isGhost(t)), done = tasks.filter(t => t.done && !isGhost(t));
+    const moved = tasks.filter(isGhost);
+    $('taskHint').hidden = tasks.length > 0 || lists().length > 0;
+
+    // 1) adlandırılmış listeler en üstte
+    for (const L of lists()) list.append(groupBlock(L, open));
+    // 2) listesiz (ana) görevler
+    const main = open.filter(t => !listOf(t));
+    if (lists().length && main.length) list.append(el('li', { className: 'main-sep' }));
+    for (const t of main) list.append(taskRow(t, false));
+    // 3) tamamlananlar en altta; hangi listeden geldikleri etiketle görünür
+    if (done.length) {
+      list.append(el('li', { className: 'done-sep', textContent: 'Tamamlananlar' }));
+      for (const t of done) list.append(taskRow(t, true));
+    }
+    // 4) bu günden başka günlere devredilenler (iz olarak)
+    if (moved.length) {
+      list.append(el('li', { className: 'done-sep moved-sep', textContent: 'Devredilenler' }));
+      for (const t of moved) list.append(ghostRow(t));
+    }
+    updateCarryBtn();
+    if (focusListName) {
+      const n = list.querySelector(`.group[data-list="${focusListName}"] .group-name`);
+      if (n) n.focus();
+    } else if (focusId) focusTask(focusId);
+  }
+  function focusTask(id) {
+    const n = $('taskList').querySelector(`.text[data-id="${id}"]`);
+    if (!n) return;
+    n.focus();
+    const r = document.createRange(); r.selectNodeContents(n); r.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  function addTask(afterId, listId = '') {
+    const tasks = day().tasks;
+    const t = { id: uid(), text: '', done: false, prio: '', list: listId || '' };
+    const i = afterId ? tasks.findIndex(x => x.id === afterId) : -1;
+    const firstDone = tasks.findIndex(x => x.done);
+    if (i >= 0 && !tasks[i].done) tasks.splice(i + 1, 0, t);      // yazdığın görevin hemen altına
+    else if (firstDone >= 0) tasks.splice(firstDone, 0, t);         // tamamlananların üstüne
+    else tasks.push(t);
+    renderTasks(t.id); save();
+  }
+  function removeTask(id, focusPrev) {
+    const tasks = day().tasks;
+    const i = tasks.findIndex(x => x.id === id);
+    if (i < 0) return;
+    const gone = tasks[i];
+    tasks.splice(i, 1);
+    // aynı listedeki bir önceki göreve odaklan
+    const prev = focusPrev ? tasks.slice(0, i).reverse().find(x => listOf(x) === listOf(gone) && !x.done && !isGhost(x)) : null;
+    renderTasks(prev ? prev.id : null); save();
+  }
+  $('addTask').addEventListener('click', () => addTask());
+
+  // "listele": yeni, adı senin vereceğin bir liste açar
+  $('addListBtn').addEventListener('click', () => {
+    const L = { id: uid(), name: '', collapsed: false };
+    lists().push(L);
+    renderTasks(null, L.id); save();
+  });
+
+  /* ---------- Görevi başka listeye taşıma menüsü ---------- */
+  const moveMenu = $('moveMenu');
+  function openMoveMenu(t, anchor) {
+    moveMenu.textContent = '';
+    moveMenu.append(el('div', { className: 'menu-title', textContent: 'Şuraya taşı:' }));
+    const targets = [...lists().map(l => [l.id, l.name || 'İsimsiz liste']), ['', 'Ana görevler (listesiz)']];
+    for (const [id, nm] of targets) {
+      const b = el('button', { textContent: nm });
+      b.setAttribute('role', 'menuitem');
+      b.disabled = listOf(t) === id;
+      b.addEventListener('click', () => {
+        t.list = id;
+        const L = lists().find(x => x.id === id);
+        if (L) L.collapsed = false;
+        closeMoveMenu(); renderTasks(); save();
+      });
+      moveMenu.append(b);
+    }
+    if (!lists().length) moveMenu.append(el('div', { className: 'menu-title', textContent: 'Önce "listele" ile bir liste aç.' }));
+    moveMenu.hidden = false;
+    const r = anchor.getBoundingClientRect(), w = moveMenu.offsetWidth, h = moveMenu.offsetHeight;
+    moveMenu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+    moveMenu.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    const first = moveMenu.querySelector('button:not(:disabled)');
+    if (first) first.focus();
+  }
+  function closeMoveMenu() { moveMenu.hidden = true; }
+  document.addEventListener('click', e => { if (!moveMenu.hidden && !moveMenu.contains(e.target)) closeMoveMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMoveMenu(); });
+  window.addEventListener('scroll', closeMoveMenu, true);
+
+  /* ---------- Devret: bitmemiş görevleri seçilen güne taşı ---------- */
+  const carryable = () => day().tasks.filter(t => !t.done && !isGhost(t) && (t.text || '').trim());
+  // devret düğmesini ve "kaç görev yapılacak" sayacını günceller
+  function updateCarryBtn() {
+    const open = carryable().length;
+    const doneN = day().tasks.filter(t => t.done && !isGhost(t) && (t.text || '').trim()).length;
+    $('carryBtn').disabled = open === 0;
+    const cnt = $('taskCount');
+    cnt.hidden = !open && !doneN;
+    cnt.textContent = open ? `${open} yapılacak` : 'hepsi bitti ✓';
+    cnt.classList.toggle('all-done', !open);
+    cnt.title = `${open} yapılacak, ${doneN} tamamlandı`;
+  }
+  let lastCarry = null, carryTimer = null;
+  const norm = s => (s || '').trim().toLocaleLowerCase('tr');
+
+  // Verilen görevleri bugünkü sayfadan "to" gününe taşır.
+  // Hedef günde aynı isimde bitmemiş görev varsa tekrar eklenmez.
+  // Yeni görevde: from = hangi günden geldiği, origin = ilk yazıldığı gün.
+  // Bu günde görev silinmez; "Devredilenler" altında iz olarak kalır (movedTo, movedId).
+  // Görev geldiği güne geri gönderilirse oradaki iz yeniden görev olur, burada iz kalmaz.
+  function moveTasks(moving, to) {
+    if (!moving.length || !to || to === cur) return;
+    const from = cur;
+    const nd = state.days[to] || (state.days[to] = blank());
+    nd.tasks = Array.isArray(nd.tasks) ? nd.tasks : [];
+    const added = [], revived = [], ghosts = [], removed = [];
+    for (const t of moving) {
+      const ghost = nd.tasks.find(x => isGhost(x) && x.movedId === t.id);
+      if (ghost) {
+        revived.push({ t: ghost, movedTo: ghost.movedTo, movedId: ghost.movedId, text: ghost.text, prio: ghost.prio, list: ghost.list });
+        delete ghost.movedTo; delete ghost.movedId;
+        ghost.text = t.text;
+        if (t.prio) ghost.prio = t.prio;
+        if (t.list) ghost.list = t.list;
+        removed.push(t);
+        continue;
+      }
+      let targetId;
+      const twin = nd.tasks.find(x => !x.done && !isGhost(x) && norm(x.text) === norm(t.text));
+      if (twin) {
+        if (!twin.prio && t.prio) twin.prio = t.prio;
+        if (!twin.list && t.list) twin.list = t.list;
+        targetId = twin.id;
+      } else {
+        const copy = { id: uid(), text: t.text, done: false, prio: t.prio || '', list: t.list || '', from, origin: t.origin || t.from || from };
+        nd.tasks.push(copy); added.push(copy.id);
+        targetId = copy.id;
+      }
+      t.movedTo = to; t.movedId = targetId;
+      ghosts.push(t);
+    }
+    day().tasks = day().tasks.filter(t => !removed.includes(t));
+    lastCarry = { from, to, ghosts, removed, added, revived };
+    renderTasks(); save();
+    showCarryMsg(moving.length, to);
+  }
+
+  $('carryBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!dayMenu.hidden && dayMenu.dataset.owner === 'carry') { closeDayMenu(); return; }
+    const n = carryable().length;
+    if (!n) return;
+    openDayMenu($('carryBtn'), `Bitmemiş ${n} görevi şuraya devret:`, [
+      ['ertesi gün ›', shift(cur, 1)],
+      ['bugün', toKey(new Date())]
+    ], k => moveTasks(carryable(), k), 'carry');
+  });
+
+  /* ---------- Gün seçme menüsü (devret ve tek görev için ortak) ---------- */
+  const dayMenu = $('dayMenu');
+  const shortDay = k => fromKey(k).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short' });
+  // options: [[yazı, 'YYYY-AA-GG'], ...]  onPick: seçilen gün ile çağrılır
+  function openDayMenu(anchor, title, options, onPick, owner = '') {
+    dayMenu.textContent = '';
+    dayMenu.dataset.owner = owner;
+    dayMenu.append(el('div', { className: 'menu-title', textContent: title }));
+    const seen = new Set([cur]);   // bulunduğun gün ve aynı tarih iki kez çıkmasın
+    for (const [label, k] of options) {
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      const b = el('button', { type: 'button' }, [el('span', { textContent: label }), el('small', { textContent: shortDay(k) })]);
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', () => { closeDayMenu(); onPick(k); });
+      dayMenu.append(b);
+    }
+    // takvimden istediğin bir tarih
+    const today = toKey(new Date());
+    const inp = el('input', { type: 'date', value: today !== cur ? today : shift(cur, 1) });
+    inp.setAttribute('aria-label', 'Tarih seç');
+    const form = el('form', { className: 'day-pick' }, [inp, el('button', { type: 'submit', textContent: 'taşı' })]);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!inp.value || inp.value === cur) { inp.focus(); return; }
+      closeDayMenu(); onPick(inp.value);
+    });
+    dayMenu.append(el('div', { className: 'menu-title', textContent: 'veya takvimden bir tarih seç:' }), form);
+    dayMenu.hidden = false;
+    // menüyü düğmenin altına, ekrandan taşmayacak şekilde yerleştir
+    const r = anchor.getBoundingClientRect(), w = dayMenu.offsetWidth, h = dayMenu.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8));
+    const top = (r.bottom + 6 + h > innerHeight && r.top - h - 6 > 0) ? r.top - h - 6 : r.bottom + 6;
+    dayMenu.style.left = (left + scrollX) + 'px';
+    dayMenu.style.top = (top + scrollY) + 'px';
+    const first = dayMenu.querySelector('button');
+    if (first) first.focus();
+  }
+  function closeDayMenu() { dayMenu.hidden = true; dayMenu.dataset.owner = ''; }
+  document.addEventListener('click', e => { if (!dayMenu.hidden && !dayMenu.contains(e.target)) closeDayMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !dayMenu.hidden) closeDayMenu(); });
+  window.addEventListener('resize', closeDayMenu);
+
+  function showCarryMsg(n, to) {
+    const msg = $('carryMsg');
+    const when = fromKey(to).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+    msg.textContent = `${n} görev ${when} gününe taşındı.`;
+    const undo = el('button', { textContent: 'geri al' });
+    undo.addEventListener('click', undoCarry);
+    const goBtn = el('button', { textContent: 'o güne git ›' });
+    goBtn.addEventListener('click', () => go(to));
+    msg.append(undo, goBtn);
+    msg.hidden = false;
+    clearTimeout(carryTimer);
+    carryTimer = setTimeout(hideCarryMsg, 10000);
+  }
+  function hideCarryMsg() { clearTimeout(carryTimer); $('carryMsg').hidden = true; }
+  function undoCarry() {
+    if (!lastCarry) return;
+    const { from, to, ghosts, removed, added, revived } = lastCarry;
+    const fd = state.days[from] || (state.days[from] = blank());
+    for (const t of ghosts) { delete t.movedTo; delete t.movedId; }
+    fd.tasks = (fd.tasks || []).concat(removed);
+    const td = state.days[to];
+    if (td) td.tasks = (td.tasks || []).filter(t => !added.includes(t.id));
+    for (const r of revived) Object.assign(r.t, { movedTo: r.movedTo, movedId: r.movedId, text: r.text, prio: r.prio, list: r.list });
+    lastCarry = null;
+    hideCarryMsg();
+    renderTasks(); save();
+  }
+
+  /* ---------- Saatli etkinlikler ---------- */
+  // "930" → "09:30", "19" → "19:00", "1975" → geçersiz (boş)
+  function normTime(dg) {
+    if (!dg) return '';
+    let h, m;
+    if (dg.length <= 2) { h = +dg; m = 0; }
+    else if (dg.length === 3) { h = +dg[0]; m = +dg.slice(1); }
+    else { h = +dg.slice(0, 2); m = +dg.slice(2, 4); }
+    if (h > 23 || m > 59) return '';
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+  function sortEvents() {
+    // saati olanlar saate göre, saati boş olanlar en sonda
+    day().events.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  }
+  let renderingEvents = false;
+  // focusId: odaklanılacak etkinlik, field: 'clock' (saat) veya 'name' (ad)
+  function renderEvents(focusId, field = 'clock') {
+    if (renderingEvents) return;
+    renderingEvents = true;
+    const list = $('eventList');
+    list.textContent = '';
+    renderingEvents = false;
+    sortEvents();
+    const evs = day().events;
+    $('eventHint').hidden = evs.length > 0;
+    let toFocus = null;
+    for (const ev of evs) {
+      const li = el('li', { className: 'ev' });
+      const clock = el('input', {
+        className: 'clock', value: ev.time || '', placeholder: '--:--', maxLength: 5,
+        inputMode: 'numeric', autocomplete: 'off', title: 'Saat (örn. 1930 yaz → 19:30)'
+      });
+      clock.setAttribute('aria-label', 'Saat');
+      clock.setAttribute('aria-haspopup', 'dialog');
+      if (touchOnly) clock.inputMode = 'none';   // telefonda klavye açılmasın, saat seçiciden seçilsin
+      clock.addEventListener('focus', () => { clock.select(); openTimePick(ev, clock); });
+      clock.addEventListener('click', () => { if (timePick.hidden) openTimePick(ev, clock); });
+      clock.addEventListener('input', () => {
+        closeTimePick();   // elle yazmaya başlayınca seçici kapanır
+        const dg = clock.value.replace(/\D/g, '').slice(0, 4);
+        clock.value = dg.length > 2 ? dg.slice(0, 2) + ':' + dg.slice(2) : dg;
+        // 4 rakam yazılınca saat tamamdır: hemen kronolojik sıraya koy, imleci etkinlik adına geçir
+        if (dg.length === 4 && normTime(dg)) {
+          ev.time = normTime(dg); save();
+          renderEvents(ev.id, 'name');
+        }
+      });
+      clock.addEventListener('blur', () => {
+        if (!clock.isConnected) return;
+        const t = normTime(clock.value.replace(/\D/g, ''));
+        clock.value = t; ev.time = t; save();
+      });
+      // "930" gibi kısa yazılan saatler: satırdan çıkınca sıraya girer
+      li.addEventListener('focusout', e => {
+        if (renderingEvents || !li.isConnected || li.contains(e.relatedTarget)) return;
+        const before = day().events.map(x => x.id).join();
+        sortEvents();
+        if (day().events.map(x => x.id).join() !== before) {
+          const next = e.relatedTarget;
+          renderEvents();
+          if (next && next.isConnected) next.focus();
+        }
+      });
+      clock.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); li.querySelector('.name').focus(); }
+      });
+      if (ev.id === focusId && field === 'clock') toFocus = clock;
+
+      const name = el('div', { className: 'name editable', textContent: ev.name || '', spellcheck: false });
+      name.setAttribute('contenteditable', 'plaintext-only');
+      name.setAttribute('role', 'textbox');
+      name.setAttribute('aria-label', 'Etkinlik adı');
+      name.dataset.ph = 'Etkinlik adı…';
+      name.addEventListener('input', () => {
+        if (!name.textContent.trim()) name.textContent = '';
+        ev.name = name.textContent; save();
+      });
+      name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
+      if (ev.id === focusId && field === 'name') toFocus = name;
+
+      const del = el('button', { className: 'round del', textContent: '✕', title: 'Etkinliği sil' });
+      del.setAttribute('aria-label', 'Etkinliği sil');
+      del.addEventListener('click', () => {
+        day().events = day().events.filter(y => y.id !== ev.id);
+        renderEvents(); save();
+      });
+      li.append(clock, name, del);
+      list.append(li);
+    }
+    if (toFocus) {
+      toFocus.focus();
+      if (toFocus.isContentEditable) {   // imleci yazının sonuna koy
+        const r = document.createRange(); r.selectNodeContents(toFocus); r.collapse(false);
+        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      }
+    }
+  }
+  /* ---------- Saat seçici: önce saat, sonra dakika (elle yazmak da hâlâ mümkün) ---------- */
+  const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  const timePick = el('div', { className: 'menu time-pick', id: 'timePick' });
+  timePick.setAttribute('role', 'dialog');
+  timePick.setAttribute('aria-label', 'Saat seç');
+  timePick.hidden = true;
+  document.body.append(timePick);
+  // düğmelere tıklayınca odak saat kutusunda kalsın (yoksa liste yeniden çizilir)
+  timePick.addEventListener('pointerdown', e => e.preventDefault());
+  let tp = null;   // { ev, clock, hour }
+  const pad2 = n => String(n).padStart(2, '0');
+  function openTimePick(ev, clock) {
+    tp = { ev, clock, hour: ev.time ? ev.time.slice(0, 2) : null };
+    drawTimePick();
+    timePick.hidden = false;
+    const r = clock.getBoundingClientRect(), w = timePick.offsetWidth, h = timePick.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8));
+    const top = (r.bottom + 6 + h > innerHeight && r.top - h - 6 > 0) ? r.top - h - 6 : r.bottom + 6;
+    timePick.style.left = (left + scrollX) + 'px';
+    timePick.style.top = (top + scrollY) + 'px';
+  }
+  function closeTimePick() { timePick.hidden = true; tp = null; }
+  function setTime(t) {
+    tp.ev.time = t; tp.clock.value = t; save();
+  }
+  function drawTimePick() {
+    timePick.textContent = '';
+    const { ev, hour } = tp;
+    const cell = (label, pressed, onPick, disabled) => {
+      const b = el('button', { type: 'button', textContent: label, disabled: !!disabled });
+      b.setAttribute('aria-pressed', String(!!pressed));
+      b.addEventListener('click', onPick);
+      return b;
+    };
+    const hours = el('div', { className: 'tp-grid' });
+    for (let h = 0; h < 24; h++) {
+      const hh = pad2(h);
+      hours.append(cell(hh, hour === hh, () => {
+        tp.hour = hh;
+        setTime(hh + ':' + (ev.time ? ev.time.slice(3, 5) : '00'));
+        drawTimePick();
+      }));
+    }
+    const mins = el('div', { className: 'tp-grid' });
+    for (let m = 0; m < 60; m += 5) {
+      const mm = pad2(m);
+      mins.append(cell(':' + mm, !!hour && ev.time && ev.time.slice(3, 5) === mm, () => {
+        const ref = tp.ev;
+        setTime(tp.hour + ':' + mm);
+        closeTimePick();
+        renderEvents(ref.id, 'name');   // kronolojik sıraya koy, etkinlik adına geç
+      }, !hour));
+    }
+    const clear = el('button', { type: 'button', textContent: 'saati sil' });
+    clear.addEventListener('click', () => { setTime(''); tp.hour = null; drawTimePick(); });
+    const ok = el('button', { type: 'button', textContent: 'tamam' });
+    ok.addEventListener('click', () => { const ref = tp.ev; closeTimePick(); renderEvents(ref.id, 'name'); });
+    timePick.append(
+      el('div', { className: 'menu-title', textContent: 'Saat' }), hours,
+      el('div', { className: 'menu-title', textContent: hour ? 'Dakika' : 'Dakika (önce saati seç)' }), mins,
+      el('div', { className: 'tp-foot' }, [clear, ok])
+    );
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!timePick.hidden && !timePick.contains(e.target) && (!tp || e.target !== tp.clock)) closeTimePick();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !timePick.hidden) closeTimePick(); });
+  window.addEventListener('resize', closeTimePick);
+
+  function addEvent() {
+    const ev = { id: uid(), time: '', name: '' };
+    day().events.push(ev);
+    renderEvents(ev.id); save();
+  }
+  $('addEvent').addEventListener('click', addEvent);
+
+  /* ---------- Alışveriş listesi ---------- */
+  function renderShopping(focusId) {
+    const list = $('shopList');
+    list.textContent = '';
+    const items = day().shopping;
+    // alınanlar en alta
+    items.map((x, i) => [x, i]).sort((a, b) => (!!a[0].done - !!b[0].done) || a[1] - b[1])
+      .forEach(([x], i) => { items[i] = x; });
+    $('shopHint').hidden = items.length > 0;
+    let toFocus = null;
+    for (const it of items) {
+      const check = el('button', { className: 'box check', innerHTML: CHECK_SVG, title: 'Alındı' });
+      check.setAttribute('aria-pressed', String(!!it.done));
+      check.setAttribute('aria-label', 'Alındı');
+      check.addEventListener('click', () => { it.done = !it.done; renderShopping(); save(); });
+
+      const text = el('div', { className: 'text editable', textContent: it.text || '', spellcheck: false });
+      text.setAttribute('contenteditable', 'plaintext-only');
+      text.setAttribute('role', 'textbox');
+      text.setAttribute('aria-label', 'Alınacak');
+      text.dataset.ph = 'Alınacak…';
+      text.addEventListener('input', () => {
+        if (!text.textContent.trim()) text.textContent = '';
+        it.text = text.textContent; save();
+      });
+      text.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); addShopItem(it.id); }
+        if (e.key === 'Backspace' && !text.textContent) {
+          e.preventDefault();
+          const i = items.indexOf(it);
+          day().shopping = items.filter(y => y !== it);
+          renderShopping(items[i - 1] ? items[i - 1].id : null); save();
+        }
+      });
+      if (it.id === focusId) toFocus = text;
+
+      const del = el('button', { className: 'round del', textContent: '✕', title: 'Sil' });
+      del.setAttribute('aria-label', 'Sil');
+      del.addEventListener('click', () => {
+        day().shopping = day().shopping.filter(y => y.id !== it.id);
+        renderShopping(); save();
+      });
+      list.append(el('li', { className: 'shop-item' + (it.done ? ' done' : '') }, [check, text, del]));
+    }
+    if (toFocus) {
+      toFocus.focus();
+      const r = document.createRange(); r.selectNodeContents(toFocus); r.collapse(false);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+  }
+  function addShopItem(afterId) {
+    const items = day().shopping;
+    const it = { id: uid(), text: '', done: false };
+    const i = afterId ? items.findIndex(x => x.id === afterId) : -1;
+    const firstDone = items.findIndex(x => x.done);
+    if (i >= 0 && !items[i].done) items.splice(i + 1, 0, it);
+    else if (firstDone >= 0) items.splice(firstDone, 0, it);
+    else items.push(it);
+    renderShopping(it.id); save();
+  }
+  $('addShop').addEventListener('click', () => addShopItem());
+
+  /* ---------- Mor + : bölüm ekleme menüsü ---------- */
+  const secMenu = $('secMenu'), secBtn = $('secBtn');
+  function openMenu(open) {
+    secMenu.hidden = !open;
+    secBtn.setAttribute('aria-expanded', String(open));
+    if (open) { const first = secMenu.querySelector('button:not(:disabled)'); if (first) first.focus(); }
+  }
+  secBtn.addEventListener('click', e => { e.stopPropagation(); openMenu(secMenu.hidden); });
+  document.addEventListener('click', e => { if (!secMenu.hidden && !secMenu.contains(e.target)) openMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !secMenu.hidden) { openMenu(false); secBtn.focus(); } });
+  secMenu.addEventListener('click', e => {
+    const b = e.target.closest('button[data-sec]');
+    if (!b || b.disabled) return;
+    openMenu(false);
+    day().sections[b.dataset.sec] = true;
+    renderSide();
+    // bölüm açılınca ilk satırı hazır getir
+    if (b.dataset.sec === 'events') addEvent();
+    else if (b.dataset.sec === 'shopping') addShopItem();
+    else addExpense();
+  });
+
+  // "kaldır": boşsa hemen kaldırır, doluysa bir kez daha tıklayınca siler
+  for (const btn of document.querySelectorAll('.remove-sec')) {
+    let timer = null;
+    btn.addEventListener('click', () => {
+      const sec = btn.dataset.sec, d = day(), key = SEC_LIST[sec];
+      if (d[key].length && !btn.classList.contains('confirm')) {
+        btn.classList.add('confirm');
+        btn.textContent = 'içindekiler silinsin mi?';
+        timer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = 'kaldır'; }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      btn.classList.remove('confirm'); btn.textContent = 'kaldır';
+      d[key] = [];
+      d.sections[sec] = false;
+      if (sec === 'money') toggleCats(false);
+      renderSide(); save();
+    });
+  }
+
+  function renderSide() {
+    const d = day();
+    let any = false;
+    for (const sec of Object.keys(SEC_LIST)) {
+      const on = !!d.sections[sec];
+      any = any || on;
+      document.querySelector(`.side-sec[data-sec="${sec}"]`).hidden = !on;
+      secMenu.querySelector(`button[data-sec="${sec}"]`).disabled = on;
+    }
+    $('sideHint').hidden = any;
+    document.querySelector('.cols').classList.toggle('no-side', !any);  // çıktıda boş sağ bölüm görünmesin
+    renderEvents(); renderShopping(); renderExpenses();
+  }
+
+  /* ---------- Günlük muhasebe ---------- */
+  function parseAmount(v) {
+    let s = String(v == null ? '' : v).replace(/[^\d.,-]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : 0;
+  }
+  const money = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+  function renderTotal() {
+    $('total').textContent = money(day().expenses.reduce((s, x) => s + parseAmount(x.amount), 0));
+  }
+  function renderExpenses(focusId) {
+    const list = $('expList');
+    list.textContent = '';
+    const exps = day().expenses;
+    $('expHint').hidden = exps.length > 0;
+    let toFocus = null;
+    for (const x of exps) {
+      const sel = el('select', { title: 'Kategori' });
+      sel.setAttribute('aria-label', 'Kategori');
+      const opts = state.categories.includes(x.cat) || !x.cat ? state.categories : [x.cat, ...state.categories];
+      for (const c of opts) sel.append(el('option', { value: c, textContent: c }));
+      sel.value = x.cat;
+      sel.addEventListener('change', () => { x.cat = sel.value; save(); });
+
+      // ne alındığı (eski kayıtlarda yok; boş gelir)
+      const desc = el('input', { className: 'desc', value: x.desc || '', placeholder: 'Ne aldın?', maxLength: 60, autocomplete: 'off', spellcheck: false });
+      desc.setAttribute('aria-label', 'Ne alındı');
+      desc.addEventListener('input', () => { x.desc = desc.value; save(); });
+      desc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); amt.focus(); amt.select(); } });
+
+      const amt = el('input', { className: 'amt', value: x.amount || '', placeholder: '0,00', inputMode: 'decimal', autocomplete: 'off', title: 'Tutar (₺)' });
+      amt.setAttribute('aria-label', 'Tutar');
+      amt.addEventListener('input', () => {
+        const v = amt.value.replace(/[^\d.,]/g, '');
+        if (v !== amt.value) amt.value = v;
+        x.amount = v; renderTotal(); save();
+      });
+      amt.addEventListener('keydown', e => { if (e.key === 'Enter') addExpense(); });
+      if (x.id === focusId) toFocus = desc;
+
+      const del = el('button', { className: 'round del', textContent: '✕', title: 'Harcamayı sil' });
+      del.setAttribute('aria-label', 'Harcamayı sil');
+      del.addEventListener('click', () => {
+        day().expenses = day().expenses.filter(y => y.id !== x.id);
+        renderExpenses(); save();
+      });
+      list.append(el('li', { className: 'exp' }, [desc, del, sel, amt]));
+    }
+    renderTotal();
+    if (toFocus) toFocus.focus();
+  }
+  function addExpense() {
+    if (!state.categories.length) { toggleCats(true); $('catInput').focus(); return; }
+    const x = { id: uid(), desc: '', cat: state.categories[0], amount: '' };
+    day().expenses.push(x);
+    renderExpenses(x.id); save();
+  }
+  $('addExp').addEventListener('click', addExpense);
+
+  /* ---------- Kategoriler ---------- */
+  function toggleCats(open) {
+    const p = $('catPanel');
+    p.hidden = open === undefined ? !p.hidden : !open;
+    $('catToggle').setAttribute('aria-expanded', String(!p.hidden));
+  }
+  $('catToggle').addEventListener('click', () => toggleCats());
+  function renderCats() {
+    const box = $('catChips');
+    box.textContent = '';
+    for (const c of state.categories) {
+      const x = el('button', { textContent: '✕', title: c + ' kategorisini sil' });
+      x.setAttribute('aria-label', c + ' kategorisini sil');
+      x.addEventListener('click', () => {
+        state.categories = state.categories.filter(y => y !== c);
+        renderCats(); renderExpenses(); save();
+      });
+      box.append(el('span', { className: 'chip' }, [c, x]));
+    }
+  }
+  $('catForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('catInput').value.trim();
+    if (!v) return;
+    if (!state.categories.some(c => c.toLocaleLowerCase('tr') === v.toLocaleLowerCase('tr'))) {
+      state.categories.push(v);
+      renderCats(); renderExpenses(); save();
+    }
+    $('catInput').value = '';
+  });
+
+  /* ---------- Notlar ---------- */
+  $('notes').addEventListener('input', e => { day().notes = e.target.value; save(); });
+
+  /* ---------- Notların otomatik devri ----------
+     Bir günün notları, sonraki günlerde (yeni not yazılan güne kadar) "devreden notlar" olarak görünür.
+     Notlar kopyalanmaz, sadece gösterilir; böylece kaynak gündeki değişiklik her yerde aynı görünür.
+     "artık devretme" o günün notlarını durdurur (day.notesDone = true), geri açılabilir. */
+  function carriedNoteDay() {
+    let best = null;
+    for (const k of Object.keys(state.days)) {
+      if (k < cur && (state.days[k].notes || '').trim() && (!best || k > best)) best = k;
+    }
+    if (!best || state.days[best].notesDone) return null;
+    const txt = state.days[best].notes.trim();
+    if ((day().notes || '').includes(txt)) return null;   // zaten bugünün notlarına eklenmiş
+    return best;
+  }
+  function renderCarriedNotes() {
+    const box = $('carriedNotes');
+    box.textContent = '';
+    const k = carriedNoteDay();
+    box.hidden = !k;
+    const me = state.days[cur];
+    $('notesOff').hidden = !(me && me.notesDone && (me.notes || '').trim());
+    if (!k) return;
+    const src = state.days[k];
+    const add = el('button', { type: 'button', textContent: 'notlarıma ekle', title: 'Bu notları bugünün notlarına kopyala' });
+    add.addEventListener('click', () => {
+      const mine = (day().notes || '').replace(/\s+$/, '');
+      day().notes = (mine ? mine + '\n' : '') + src.notes.trim();
+      $('notes').value = day().notes;
+      renderCarriedNotes(); save();
+    });
+    const goBtn = el('button', { type: 'button', textContent: 'o güne git' });
+    goBtn.addEventListener('click', () => go(k));
+    const stop = el('button', { type: 'button', textContent: 'artık devretme', title: 'Bu notlar sonraki günlerde görünmesin' });
+    stop.addEventListener('click', () => { src.notesDone = true; renderCarriedNotes(); save(); });
+    box.append(
+      el('div', { className: 'ch' }, [el('span', { textContent: `↪ ${longDate(k)} gününden devreden notlar` }), add, goBtn, stop]),
+      el('div', { className: 'cbody', textContent: src.notes.trim() })
+    );
+  }
+  $('notesOn').addEventListener('click', () => { delete day().notesDone; renderCarriedNotes(); save(); });
+
+  /* ---------- Yazdır ---------- */
+  // Çıktıdan hemen önce: notları düz yazı olarak hazırla (kutunun içindeki yazı kâğıtta kesilmesin)
+  function preparePrint() {
+    closeDayMenu(); hideCarryMsg();
+    const notes = (day().notes || '').trim();
+    $('notesPrint').textContent = notes;
+    document.querySelector('.notes').classList.toggle('empty', !notes && $('carriedNotes').hidden);
+  }
+  window.addEventListener('beforeprint', preparePrint);   // Ctrl+P ile yazdırınca da çalışır
+  $('printBtn').addEventListener('click', async () => {
+    if (!inClaude) { preparePrint(); window.print(); return; }
+    const name = `not-defterim-${cur}-yazdir.html`;
+    if (await saveFile(name, printableCopy(), 'text/html')) status(`"${name}" indirildi: açınca yazdırma penceresi gelir.`);
+  });
+
+  /* ---------- Dosya indirme ----------
+     Bilgisayardaki dosyada normal indirme bağlantısı çalışır.
+     Çevrimiçi (claude.ai) sürümde indirme bağlantıları engellidir; orada "downloads" izniyle kaydedilir. */
+  const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+  async function saveFile(name, text, type) {
+    const blob = new Blob([text], { type });
+    if (inClaude) {
+      const dl = await window.claude.use('downloads');
+      if (!dl) { status('Bu görünümde dosya indirilemiyor.'); return false; }
+      try { await dl.save({ filename: name, data: blob }); return true; }
+      catch (e) { status(e && e.code === 'declined' ? 'İndirme iptal edildi.' : 'Dosya indirilemedi.'); return false; }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = el('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  }
+
+  // Çevrimiçi sürümde tarayıcı yazdırma penceresi açılamaz: sayfanın çıktıya hazır bir kopyası indirilir,
+  // o dosya açılınca yazdırma penceresi kendiliğinden gelir.
+  function printableCopy() {
+    preparePrint();
+    const doc = document.documentElement.cloneNode(true);
+    const srcInputs = document.querySelectorAll('input, select, textarea');
+    const dstInputs = doc.querySelectorAll('input, select, textarea');
+    srcInputs.forEach((s, i) => {
+      const d = dstInputs[i]; if (!d) return;
+      if (s.tagName === 'SELECT') { [...d.options].forEach((o, j) => { if (j === s.selectedIndex) o.setAttribute('selected', ''); else o.removeAttribute('selected'); }); }
+      else if (s.tagName === 'TEXTAREA') d.textContent = s.value;
+      else d.setAttribute('value', s.value);
+    });
+    doc.querySelectorAll('script, #dayMenu, #timePick, dialog, .menu').forEach(n => n.remove());
+    const run = document.createElement('script');
+    run.textContent = 'addEventListener("load",function(){setTimeout(function(){print()},300)})';
+    doc.querySelector('body').append(run);
+    return '<!doctype html>\n' + doc.outerHTML;
+  }
+
+  /* ---------- Yedek ---------- */
+  $('exportBtn').addEventListener('click', async () => {
+    writeNow();
+    if (await saveFile(`not-defterim-yedek-${toKey(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json')) status('Yedek indirildi ✓');
+  });
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!valid(d)) throw new Error('biçim');
+        // yedek mevcut defterin üstüne yazılmaz, onunla birleştirilir (hiçbir görev/not kaybolmaz)
+        state = mergeState(state, d); renderAll(); writeNow(); status('Yedek defterle birleştirildi ✓');
+      } catch (err) { status('Bu dosya bir Not Defterim yedeği değil.'); }
+      e.target.value = '';
+    };
+    r.readAsText(f);
+  });
+
+  /* ---------- Ayarlar: sayfa rengi, belirginlik rengi, öncelik rengi, yazı tipi ---------- */
+  const DEFAULT_SET = { paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', font: 'Ink Free' };
+  const PAPERS = ['#f5f4dc', '#ffffff', '#f1f0ec', '#fbeef0', '#e9f5ec', '#eaf1fb', '#f0eafb'];
+  const SIDES  = ['#f5e8dc', '#f5f4dc', '#ffffff', '#eaf1fb', '#e9f5ec', '#f8e6ee', '#efeafb'];
+  const HLS    = ['#bcd8ff', '#f7e27a', '#c8f0c4', '#ffd0dc', '#e3d2ff', '#ffd9b0'];
+  const PRIOS  = ['#f7e27a', '#bcd8ff', '#c8f0c4', '#ffd0dc', '#e3d2ff', '#ffd9b0'];
+  const FONTS = [
+    ['Ink Free', 'El yazısı (Ink Free)'],
+    ['Segoe Print', 'El yazısı 2 (Segoe Print)'],
+    ['Comic Sans MS', 'Yuvarlak (Comic Sans)'],
+    ['Segoe UI', 'Sade (Segoe UI)'],
+    ['Calibri', 'Modern (Calibri)'],
+    ['Georgia', 'Kitap (Georgia)'],
+    ['Times New Roman', 'Klasik (Times New Roman)'],
+    ['Consolas', 'Daktilo (Consolas)']
+  ];
+  const settings = () => (state.settings = Object.assign({}, DEFAULT_SET, state.settings || {}));
+
+  function applySettings() {
+    const s = settings(), root = document.documentElement.style;
+    root.setProperty('--paper', s.paper);
+    root.setProperty('--side', s.side);
+    root.setProperty('--hl', s.hl);
+    root.setProperty('--hl-prio', s.prio);
+    root.setProperty('--hand', `"${s.font}", "Ink Free", "Segoe Print", "Patrick Hand", "Comic Sans MS", cursive`);
+  }
+
+  function buildSwatches(boxId, colors, key, label) {
+    const box = $(boxId);
+    box.textContent = '';
+    const s = settings();
+    for (const c of colors) {
+      const b = el('button', { className: 'sw', type: 'button', title: c });
+      b.style.background = c;
+      b.setAttribute('aria-label', `${label}: ${c}`);
+      b.setAttribute('aria-pressed', String(s[key].toLowerCase() === c));
+      b.addEventListener('click', () => setSetting(key, c));
+      box.append(b);
+    }
+    // listede olmayan istediğin rengi seçmek için
+    const custom = el('input', { type: 'color', value: s[key], title: 'Başka bir renk seç' });
+    custom.setAttribute('aria-label', `${label}: başka renk`);
+    custom.addEventListener('input', () => setSetting(key, custom.value, true));
+    custom.addEventListener('change', () => buildSettingsUI());
+    box.append(custom);
+  }
+  function buildSettingsUI() {
+    buildSwatches('paperSw', PAPERS, 'paper', 'Sayfa rengi');
+    buildSwatches('hlSw', HLS, 'hl', 'Belirginlik rengi');
+    buildSwatches('sideSw', SIDES, 'side', 'Yan bölüm rengi');
+    buildSwatches('prioSw', PRIOS, 'prio', 'Öncelik kutusu rengi');
+    const sel = $('fontSel');
+    if (!sel.options.length) {
+      for (const [f, name] of FONTS) {
+        const o = el('option', { value: f, textContent: name });
+        o.style.fontFamily = `"${f}"`;
+        sel.append(o);
+      }
+    }
+    sel.value = settings().font;
+    sel.style.fontFamily = `"${settings().font}"`;
+  }
+  function setSetting(key, value, live) {
+    settings()[key] = value;
+    applySettings(); save();
+    if (!live) buildSettingsUI();
+  }
+  $('fontSel').addEventListener('change', e => setSetting('font', e.target.value));
+  $('settingsBtn').addEventListener('click', () => { buildSettingsUI(); $('settings').showModal(); });
+  $('closeSet').addEventListener('click', () => $('settings').close());
+  $('resetSet').addEventListener('click', () => {
+    state.settings = Object.assign({}, DEFAULT_SET);
+    applySettings(); save(); buildSettingsUI();
+  });
+  // pencerenin dışına tıklayınca kapansın
+  $('settings').addEventListener('click', e => { if (e.target === $('settings')) $('settings').close(); });
+
+  /* ---------- Birleştirme: iki defter kopyasını hiçbir şey kaybetmeden tek deftere çevirir ----------
+     Aynı kayıt (aynı id) iki tarafta da varsa "yeni" taraf kazanır; sadece bir tarafta olan her şey korunur. */
+  function mergeList(newer = [], older = []) {
+    const ids = new Set(newer.map(x => x && x.id));
+    return newer.concat(older.filter(x => x && !ids.has(x.id)));
+  }
+  function mergeText(n = '', o = '') {
+    if (!o.trim() || n.includes(o.trim())) return n;
+    if (!n.trim() || o.includes(n.trim())) return o;
+    return n.replace(/\s+$/, '') + '\n' + o;
+  }
+  function mergeDay(n, o) {
+    if (!o) return n;
+    if (!n) return o;
+    const r = Object.assign({}, o, n);
+    for (const k of ['tasks', 'events', 'shopping', 'expenses']) r[k] = mergeList(n[k] || [], o[k] || []);
+    r.title = n.title || o.title || '';
+    r.notes = mergeText(n.notes || '', o.notes || '');
+    r.sections = {};
+    for (const s of new Set([...Object.keys(o.sections || {}), ...Object.keys(n.sections || {})])) {
+      r.sections[s] = !!((n.sections || {})[s] || (o.sections || {})[s]);
+    }
+    return r;
+  }
+  const metaOf = s => ({ categories: s.categories || [], added: s.added || {}, taskLists: s.taskLists || [], settings: s.settings || null });
+  function mergeMeta(n, o) {
+    const seen = new Set(n.categories.map(c => c.toLocaleLowerCase('tr')));
+    return {
+      categories: n.categories.concat(o.categories.filter(c => !seen.has(c.toLocaleLowerCase('tr')))),
+      added: Object.assign({}, o.added, n.added),
+      taskLists: mergeList(n.taskLists, o.taskLists),
+      settings: n.settings || o.settings
+    };
+  }
+  // newer: öncelikli taraf (yedek yüklerken açık olan defter)
+  function mergeState(newer, older) {
+    const r = Object.assign({}, older, newer, mergeMeta(metaOf(newer), metaOf(older)));
+    r.days = {};
+    for (const k of new Set([...Object.keys(older.days || {}), ...Object.keys(newer.days || {})])) {
+      r.days[k] = mergeDay((newer.days || {})[k], (older.days || {})[k]);
+    }
+    return r;
+  }
+
+  /* ---------- Çevrimiçi eşitleme ----------
+     Defter her zaman önce bu cihaza (localStorage) kaydedilir: internet yokken de çalışır.
+     claude.ai'deki çevrimiçi sürümde ayrıca bulut deposuna gönderilir ve diğer cihazlardaki
+     değişiklikler canlı olarak buraya gelir. Bulutta her gün ayrı bir belgedir ("d_2026-11-28"),
+     kategoriler ve ayarlar "meta" belgesindedir. İnternet yokken yapılan değişiklikler "bekliyor"
+     olarak işaretlenir ve bağlantı gelince kendiliğinden gönderilir. */
+  var SYNC_KEY = 'notdefterim.sync.v1';
+  var sy = (() => {
+    try { const v = JSON.parse(localStorage.getItem(SYNC_KEY)); if (v && v.synced) return Object.assign({ seen: {}, edits: {} }, v); } catch (e) { /* yoksa boş */ }
+    return { synced: {}, seen: {}, edits: {} };
+  })();
+  var cloud = null, cloudReady = false, pushTimer = null, pushing = false, netState = 'local', unsub = null, pendingRender = false;
+  const saveSy = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sy)); } catch (e) { /* önemli değil */ } };
+  // kısa parmak izi: iki metnin aynı olup olmadığını, metnin kendisini saklamadan anlamak için
+  function hash(s) {
+    if (s == null) return null;
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
+  }
+  function localJson(id) {
+    if (id === 'meta') return JSON.stringify(metaOf(state));
+    const d = state.days[id.slice(2)];
+    return d && !isEmpty(d) ? JSON.stringify(d) : null;
+  }
+  const allIds = () => new Set(['meta', ...Object.keys(state.days).map(k => 'd_' + k), ...Object.keys(sy.synced)]);
+  const dirty = id => hash(localJson(id)) !== (sy.synced[id] ?? null);
+  const pendingCount = () => [...allIds()].filter(dirty).length;
+  // değişen her parçanın son düzenlenme zamanı (iki cihazda aynı anda değişirse hangisi yeni?)
+  function noteEdits() {
+    const now = Date.now();
+    for (const id of allIds()) {
+      const h = hash(localJson(id));
+      if (h !== (sy.seen[id] ?? null)) { sy.seen[id] = h; sy.edits[id] = now; }
+    }
+    saveSy();
+  }
+
+  function setNet(s, n = 0) {
+    netState = s;
+    const b = $('netBadge'), lbl = $('netLabel');
+    const text = {
+      local: ['bu cihazda', 'Bu kopya sadece bu cihaza kaydediyor.'],
+      connecting: ['bağlanıyor…', 'Çevrimiçi deftere bağlanıyor…'],
+      syncing: ['gönderiliyor…', `${n} değişiklik çevrimiçi deftere gönderiliyor…`],
+      ok: ['eşit ✓', 'Çevrimiçi defter güncel: tüm cihazlarında aynı.'],
+      offline: [n ? `çevrimdışı · ${n} bekliyor` : 'çevrimdışı', n ? `İnternet yok. ${n} değişiklik bu cihazda güvende, bağlantı gelince gönderilecek.` : 'İnternet yok. Yazmaya devam edebilirsin; değişiklikler bu cihazda saklanır.'],
+      error: ['gönderilemedi', 'Çevrimiçi deftere yazılamadı. Değişiklikler bu cihazda saklı; "Yedeği indir" ile yedek almanı öneririm.']
+    }[s];
+    b.dataset.s = s;
+    lbl.textContent = text[0];
+    b.title = text[1];
+    b.setAttribute('aria-label', 'Kayıt durumu: ' + text[1]);
+  }
+  $('netBadge').addEventListener('click', () => { status($('netBadge').title); if (cloud) schedulePush(50); });
+
+  function schedulePush(ms = 1200) {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(push, ms);
+  }
+  const withTimeout = (p, ms = 15000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+  async function push() {
+    noteEdits();
+    if (!cloud || !cloudReady || pushing) return;
+    let pending = [...allIds()].filter(dirty);
+    if (!pending.length) { setNet('ok'); return; }
+    if (navigator.onLine === false) { setNet('offline', pending.length); return; }
+    pushing = true;
+    setNet('syncing', pending.length);
+    try {
+      for (const id of pending) {
+        const j = localJson(id), h = hash(j);
+        if (h === (sy.synced[id] ?? null)) continue;
+        const ref = cloud.col.doc(id);
+        if (j === null) await withTimeout(ref.delete());
+        else await withTimeout(ref.set({ json: j, updated: sy.edits[id] || Date.now() }));
+        if (h === null) delete sy.synced[id]; else sy.synced[id] = h;
+        saveSy();
+      }
+      pushing = false;
+      if (pendingCount()) schedulePush(300); else setNet('ok');
+    } catch (e) {
+      pushing = false;
+      const hard = e && (e.code === 'quota_exceeded' || e.code === 'invalid_argument' || e.code === 'revoked');
+      setNet(hard ? 'error' : 'offline', pendingCount());
+      if (!hard) schedulePush(20000);   // biraz sonra tekrar dene
+    }
+  }
+
+  // buluttan gelen değişiklikleri deftere işle
+  function onRemote(snap) {
+    let touchCur = false, touchMeta = false;
+    const apply = (id, remote) => {
+      if (id === 'meta') { Object.assign(state, remote); touchMeta = true; }
+      else { state.days[id.slice(2)] = remote; if (id.slice(2) === cur) touchCur = true; }
+    };
+    for (const ch of snap.docChanges()) {
+      const id = ch.doc.id;
+      if (id !== 'meta' && !id.startsWith('d_')) continue;
+      if (ch.type === 'removed') {
+        if (!dirty(id)) {
+          if (id !== 'meta') { delete state.days[id.slice(2)]; if (id.slice(2) === cur) touchCur = true; }
+          delete sy.synced[id];
+        }
+        continue;
+      }
+      const body = ch.doc.data() || {};
+      if (typeof body.json !== 'string') continue;
+      const rh = hash(body.json);
+      if (rh === sy.synced[id]) continue;   // zaten bildiğimiz (ya da bizim gönderdiğimiz) hâli
+      let remote;
+      try { remote = JSON.parse(body.json); } catch (e) { continue; }
+      // bu cihazda hiç düzenlenmemişse (ör. yeni açılan telefon) buluttaki hâli olduğu gibi al
+      if (!dirty(id) || !sy.edits[id]) apply(id, remote);
+      else {
+        // iki tarafta da değişmiş: birleştir, yeni olan taraf öncelikli
+        const remoteNewer = (body.updated || 0) > (sy.edits[id] || 0);
+        if (id === 'meta') {
+          const m = remoteNewer ? mergeMeta(remote, metaOf(state)) : mergeMeta(metaOf(state), remote);
+          apply(id, m);
+        } else {
+          const loc = state.days[id.slice(2)];
+          apply(id, remoteNewer ? mergeDay(remote, loc) : mergeDay(loc, remote));
+        }
+      }
+      sy.synced[id] = rh;
+    }
+    if (!cloudReady) {
+      // ilk açılış: bu cihazda olup bulutta artık olmayan (başka cihazda silinmiş) günleri temizle
+      const there = new Set(snap.docs.map(d => d.id));
+      for (const id of Object.keys(sy.synced)) {
+        if (!there.has(id) && !dirty(id)) {
+          if (id !== 'meta') { delete state.days[id.slice(2)]; if (id.slice(2) === cur) touchCur = true; }
+          delete sy.synced[id];
+        }
+      }
+      cloudReady = true;
+    }
+    for (const id of allIds()) sy.seen[id] = hash(localJson(id));
+    saveSy();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* bir sonraki kayıtta denenir */ }
+    if (touchCur || touchMeta) refreshFromRemote();
+    else renderCarriedNotes();
+    schedulePush(400);
+  }
+  // yazarken sayfa altından değişmesin: önce yazma bitsin, sonra yenile
+  function refreshFromRemote() {
+    const a = document.activeElement;
+    const typing = a && a !== document.body && document.querySelector('.paper').contains(a) &&
+      (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+    if (!typing) { renderAll(); return; }
+    if (pendingRender) return;
+    pendingRender = true;
+    document.addEventListener('focusout', function later() {
+      setTimeout(() => {
+        const b = document.activeElement;
+        if (b && b !== document.body && (b.isContentEditable || b.tagName === 'INPUT' || b.tagName === 'TEXTAREA')) return;
+        document.removeEventListener('focusout', later);
+        pendingRender = false;
+        renderAll();
+      }, 0);
+    });
+  }
+
+  function subscribe() {
+    if (!cloud) return;
+    if (unsub) { try { unsub(); } catch (e) { /* zaten kapalı */ } }
+    unsub = cloud.col.onSnapshot(onRemote, () => { unsub = null; setNet('offline', pendingCount()); });
+  }
+  async function startCloud() {
+    if (!inClaude) {
+      setNet('local');
+      const note = $('localNote');
+      note.hidden = false;
+      note.append('Bu kopya notları sadece bu cihaza kaydeder. ');
+      // claude.ai bağlantısı sadece sahibine açık: GitHub'daki herkese açık sitede gösterme, sadece masaüstü dosyasında göster
+      if (ONLINE_URL && location.protocol === 'file:') {
+        note.append('Telefonda ve her cihazda ortak defter: ',
+          el('a', { href: ONLINE_URL, target: '_blank', rel: 'noopener', textContent: 'çevrimiçi Not Defterim' }),
+          ' (buradaki notları oraya taşımak için: burada "Yedeği indir", orada "Yedekten yükle").');
+      }
+      return;
+    }
+    setNet('connecting');
+    try {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      const id = db && user ? await user.id() : null;
+      if (!id) { setNet('local'); status('Çevrimiçi kayıt için claude.ai hesabınla giriş yapmalısın; şimdilik bu cihaza kaydediliyor.'); return; }
+      if (sy.uid && sy.uid !== id) sy = { synced: {}, seen: {}, edits: {} };   // başka bir hesap: eşitleme bilgisini sıfırla
+      sy.uid = id; saveSy();
+      cloud = { col: db.collection('data/users/' + id) };
+      subscribe();
+    } catch (e) {
+      setNet('local');
+    }
+  }
+  window.addEventListener('online', () => { if (cloud) { if (!unsub) subscribe(); schedulePush(300); } });
+  window.addEventListener('offline', () => { if (cloud) setNet('offline', pendingCount()); });
+
+  // Çevrimiçi defterin adresi (bilgisayardaki dosyada "çevrimiçi Not Defterim" bağlantısı olarak görünür)
+  const ONLINE_URL = 'https://claude.ai/artifact/REk1eWRHNTv3p4iUt51LD9';
+
+  function renderAll() { applySettings(); renderHeader(); renderTasks(); renderCats(); renderSide(); }
+  renderAll();
+  startCloud();
+})();
+</script>
+</body>
+</html>
