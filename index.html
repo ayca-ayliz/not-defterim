@@ -581,6 +581,14 @@
   .net[data-s="offline"], .net[data-s="error"] { color: var(--red); }
   .net .nlabel { white-space: nowrap; }
   @media (max-width: 760px) { .net .nlabel { display: none; } }
+  /* giriş yapılmamışsa: telefonda da görünen belirgin bir düğme */
+  .net[data-s="signin"] { border: 2px solid var(--blue); color: var(--blue); font-weight: 700; background: #fffbe0; }
+  .net[data-s="signin"] .nlabel { display: inline; }
+  .net[data-s="signin"]:hover { background: var(--hl); }
+  @media (max-width: 760px) { .net[data-s="signin"] { position: static; align-self: flex-start; margin-bottom: 8px; } }
+  #account[hidden] { display: none; }
+  #account button { text-decoration: underline; font-weight: 700; color: var(--blue); }
+  #account button.confirm { color: var(--red); }
   .local-note { flex-basis: 100%; }
   .local-note[hidden] { display: none; }
   .local-note a { color: var(--blue); font-weight: 700; }
@@ -737,6 +745,7 @@
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <span id="status" role="status"></span>
     <span class="local-note" id="localNote" hidden></span>
+    <span class="local-note" id="account" hidden></span>
   </footer>
 </main>
 <div class="menu" id="dayMenu" role="menu" hidden></div>
@@ -2061,14 +2070,19 @@
       syncing: ['gönderiliyor…', `${n} değişiklik çevrimiçi deftere gönderiliyor…`],
       ok: ['eşit ✓', 'Çevrimiçi defter güncel: tüm cihazlarında aynı.'],
       offline: [n ? `çevrimdışı · ${n} bekliyor` : 'çevrimdışı', n ? `İnternet yok. ${n} değişiklik bu cihazda güvende, bağlantı gelince gönderilecek.` : 'İnternet yok. Yazmaya devam edebilirsin; değişiklikler bu cihazda saklanır.'],
-      error: ['gönderilemedi', 'Çevrimiçi deftere yazılamadı. Değişiklikler bu cihazda saklı; "Yedeği indir" ile yedek almanı öneririm.']
+      error: ['gönderilemedi', 'Çevrimiçi deftere yazılamadı. Değişiklikler bu cihazda saklı; "Yedeği indir" ile yedek almanı öneririm.'],
+      signin: ['Google ile giriş yap', 'Notlarını her cihazda görmek için Google hesabınla giriş yap. Giriş yapmazsan notlar sadece bu cihaza kaydedilir.']
     }[s];
     b.dataset.s = s;
     lbl.textContent = text[0];
     b.title = text[1];
     b.setAttribute('aria-label', 'Kayıt durumu: ' + text[1]);
   }
-  $('netBadge').addEventListener('click', () => { status($('netBadge').title); if (cloud) schedulePush(50); });
+  $('netBadge').addEventListener('click', () => {
+    if (netState === 'signin') { signIn(); return; }
+    status($('netBadge').title);
+    if (cloud) schedulePush(50);
+  });
 
   function schedulePush(ms = 1200) {
     clearTimeout(pushTimer);
@@ -2185,11 +2199,12 @@
   }
   async function startCloud() {
     if (!inClaude) {
+      // web sitesinde (GitHub Pages veya localhost): Firebase ile Google girişi ve eşitleme
+      if (/^https?:$/.test(location.protocol) && FIREBASE_CONFIG.apiKey) { startFirebase(); return; }
       setNet('local');
       const note = $('localNote');
       note.hidden = false;
       note.append('Bu kopya notları sadece bu cihaza kaydeder. ');
-      // claude.ai bağlantısı sadece sahibine açık: GitHub'daki herkese açık sitede gösterme, sadece masaüstü dosyasında göster
       if (ONLINE_URL && location.protocol === 'file:') {
         note.append('Telefonda ve her cihazda ortak defter: ',
           el('a', { href: ONLINE_URL, target: '_blank', rel: 'noopener', textContent: 'çevrimiçi Not Defterim' }),
@@ -2210,7 +2225,121 @@
       setNet('local');
     }
   }
-  window.addEventListener('online', () => { if (cloud) { if (!unsub) subscribe(); schedulePush(300); } });
+  /* ---------- Firebase: web sitesindeki çevrimiçi defter ----------
+     Herkes kendi Google hesabıyla girer; notlar Firestore'da "users/<kullanıcı-id>/docs" altında durur.
+     Firestore güvenlik kuralı her kişinin sadece kendi klasörünü okuyup yazmasına izin verir.
+     Bu ayarlar gizli değildir (her Firebase web uygulamasında sayfanın içinde görünür); güvenliği kurallar sağlar. */
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBX0nAXVF_tapy4Ep4GkYjFRmSBZ70vHoI',
+    authDomain: 'not-defterim-f3aa5.firebaseapp.com',
+    projectId: 'not-defterim-f3aa5',
+    storageBucket: 'not-defterim-f3aa5.firebasestorage.app',
+    messagingSenderId: '296619253352',
+    appId: '1:296619253352:web:458db45ce81452e9bfe5dd'
+  };
+  const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var fb = null, fbStarting = false;
+  const fresh = () => ({ categories: [...DEFAULT_CATS], added: { ihtiyac: true, saglik: true }, days: {} });
+  function replaceLocal(next) {   // bu cihazdaki kopyayı değiştir (hesap değişince / çıkış yapınca)
+    state = next;
+    sy = { synced: {}, seen: {}, edits: {} };
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* bir sonraki kayıtta denenir */ }
+    saveSy();
+    renderAll();
+  }
+  async function startFirebase() {
+    if (fb || fbStarting) return;
+    fbStarting = true;
+    setNet('connecting');
+    try {
+      const [appM, authM, fsM] = await Promise.all([
+        import(FIREBASE_SDK + 'firebase-app.js'),
+        import(FIREBASE_SDK + 'firebase-auth.js'),
+        import(FIREBASE_SDK + 'firebase-firestore.js')
+      ]);
+      const app = appM.initializeApp(FIREBASE_CONFIG);
+      fb = { authM, fsM, auth: authM.getAuth(app), db: fsM.getFirestore(app) };
+      authM.onAuthStateChanged(fb.auth, onFbUser);
+      authM.getRedirectResult(fb.auth).catch(() => { /* yönlendirmeyle giriş yapılmadıysa önemli değil */ });
+    } catch (e) {
+      // internet yokken sayfa açıldı: defter bu cihaza kaydeder, bağlantı gelince yeniden denenir
+      setNet('offline', 0);
+    } finally {
+      fbStarting = false;
+    }
+  }
+  function onFbUser(user) {
+    if (unsub) { try { unsub(); } catch (e) { /* zaten kapalı */ } unsub = null; }
+    cloud = null; cloudReady = false;
+    showAccount(user);
+    if (!user) { setNet('signin'); return; }
+    // bu cihazda başka bir hesabın notları varsa karıştırma: önce temizle
+    if (sy.uid && sy.uid !== user.uid) replaceLocal(fresh());
+    // sy.uid boşsa: girişten önce bu cihazda yazılan notlar bu hesaba eklenir
+    sy.uid = user.uid; saveSy();
+    const { fsM, db } = fb;
+    const col = fsM.collection(db, 'users', user.uid, 'docs');
+    cloud = { col: {
+      doc: id => ({ set: d => fsM.setDoc(fsM.doc(col, id), d), delete: () => fsM.deleteDoc(fsM.doc(col, id)) }),
+      onSnapshot: (next, err) => fsM.onSnapshot(col, next, err)
+    } };
+    setNet('connecting');
+    subscribe();
+  }
+  async function signIn() {
+    if (!fb) { startFirebase(); return; }
+    const { authM, auth } = fb;
+    const provider = new authM.GoogleAuthProvider();
+    try {
+      await authM.signInWithPopup(auth, provider);
+    } catch (e) {
+      const code = (e && e.code) || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        try { await authM.signInWithRedirect(auth, provider); } catch (e2) { status('Giriş yapılamadı. Sayfayı yenileyip tekrar dene.'); }
+      } else if (code === 'auth/unauthorized-domain') {
+        status('Bu adres Firebase\'de yetkili değil: Authentication → Settings → Authorized domains bölümüne eklenmeli.');
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        status('Giriş yapılamadı' + (code ? ` (${code})` : '') + '. İnternet bağlantını kontrol edip tekrar dene.');
+      }
+    }
+  }
+  // alt kısımda: hangi hesapla girildiği ve çıkış düğmesi
+  let outTimer = null;
+  function showAccount(user) {
+    const box = $('account');
+    box.textContent = '';
+    box.hidden = !fb;
+    if (!fb) return;
+    if (!user) {
+      const b = el('button', { type: 'button', textContent: 'Google ile giriş yap' });
+      b.addEventListener('click', signIn);
+      box.append('Notlarını her cihazda görmek için ', b);
+      return;
+    }
+    const out = el('button', { type: 'button', textContent: 'çıkış yap' });
+    out.addEventListener('click', async () => {
+      const n = pendingCount();
+      if (n && !out.classList.contains('confirm')) {
+        out.classList.add('confirm');
+        out.textContent = `${n} değişiklik henüz gönderilmedi, yine de çıkılsın mı?`;
+        clearTimeout(outTimer);
+        outTimer = setTimeout(() => { out.classList.remove('confirm'); out.textContent = 'çıkış yap'; }, 5000);
+        return;
+      }
+      clearTimeout(outTimer);
+      cloud = null;
+      await fb.authM.signOut(fb.auth);
+      // notlar bulutta duruyor; bu cihazdan sonra başkası kullanırsa görmesin diye yerel kopya temizlenir
+      replaceLocal(fresh());
+      status('Çıkış yapıldı. Notların hesabında güvende.');
+    });
+    box.append(`Hesap: ${user.email || user.displayName || 'Google hesabı'} · `, out);
+  }
+
+  window.addEventListener('online', () => {
+    if (!inClaude && !fb && /^https?:$/.test(location.protocol)) startFirebase();
+    if (cloud) { if (!unsub) subscribe(); schedulePush(300); }
+  });
   window.addEventListener('offline', () => { if (cloud) setNet('offline', pendingCount()); });
 
   // Çevrimiçi defterin adresi (bilgisayardaki dosyada "çevrimiçi Not Defterim" bağlantısı olarak görünür)
