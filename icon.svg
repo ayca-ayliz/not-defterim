@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Not Defterim simgesi: kâğıt zemin, defter sayfası, kırmızı kenar çizgisi, görev kutusu ve yeşil tik.
+       Telefonlar simgeyi daire/yuvarlak kare olarak kırpabildiği için çizim ortadaki güvenli alanda durur. -->
+  <rect width="512" height="512" fill="#f5f4dc"/>
+  <rect x="132" y="104" width="248" height="304" rx="22" fill="#fffdf0" stroke="#1b1b1b" stroke-width="14"/>
+  <line x1="182" y1="112" x2="182" y2="400" stroke="#e5484d" stroke-width="8"/>
+  <g stroke="#2f6fe0" stroke-width="8" stroke-linecap="round" opacity=".55">
+    <line x1="206" y1="190" x2="350" y2="190"/>
+    <line x1="206" y1="250" x2="350" y2="250"/>
+    <line x1="206" y1="310" x2="350" y2="310"/>
+    <line x1="206" y1="370" x2="300" y2="370"/>
+  </g>
+  <rect x="206" y="146" width="62" height="62" rx="12" fill="#f7e27a" stroke="#1b1b1b" stroke-width="10"/>
+  <path d="M214 176l22 26 52-62" fill="none" stroke="#22a559" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

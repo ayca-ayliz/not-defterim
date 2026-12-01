@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not Defterim</title>
+<!-- Uygulama olarak yüklenebilmesi için (PWA): ad, simge ve renk bilgisi -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f5f4dc">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <!-- Telefonda Ink Free yok: el yazısı görünümü için yedek yazı tipi (internet yoksa sessizce atlanır) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <style>
@@ -742,6 +747,7 @@
     <button id="settingsBtn">⚙ Ayarlar</button>
     <button id="exportBtn">Yedeği indir</button>
     <button id="importBtn">Yedekten yükle</button>
+    <button id="installBtn" type="button" hidden>📲 Uygulama olarak yükle</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <span id="status" role="status"></span>
     <span class="local-note" id="localNote" hidden></span>
@@ -2220,10 +2226,16 @@
       if (ONLINE_URL && location.protocol === 'file:') {
         note.append('Telefonda ve her cihazda ortak defter: ',
           el('a', { href: ONLINE_URL, target: '_blank', rel: 'noopener', textContent: 'çevrimiçi Not Defterim' }),
-          ' (buradaki notları oraya taşımak için: burada "Yedeği indir", orada "Yedekten yükle").');
+          ' (Google hesabınla gir. Buradaki notları oraya taşımak için: burada "Yedeği indir", orada "Yedekten yükle").');
       }
       return;
     }
+    // claude.ai'deki eski kopya: defter artık kendi adresinde, kullanıcıyı oraya yönlendir
+    const moved = $('localNote');
+    moved.hidden = false;
+    moved.append(el('b', { textContent: 'Not Defterim taşındı. ' }), 'Yeni adres: ',
+      el('a', { href: ONLINE_URL, target: '_blank', rel: 'noopener', textContent: ONLINE_URL }),
+      ' (Google hesabınla gir). Buradaki notlar silinmedi ama artık yeni adresi kullan.');
     setNet('connecting');
     try {
       const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
@@ -2355,9 +2367,31 @@
   window.addEventListener('offline', () => { if (cloud) setNet('offline', pendingCount()); });
 
   // Çevrimiçi defterin adresi (bilgisayardaki dosyada "çevrimiçi Not Defterim" bağlantısı olarak görünür)
-  const ONLINE_URL = 'https://claude.ai/artifact/REk1eWRHNTv3p4iUt51LD9';
+  const ONLINE_URL = 'https://ayca-ayliz.github.io/not-defterim/';
 
   function renderAll() { applySettings(); renderHeader(); renderTasks(); renderCats(); renderSide(); }
+  /* ---------- Uygulama olarak yükleme (PWA) ----------
+     sw.js sayfayı ve Firebase kodunu telefona kaydeder: internet yokken de açılır.
+     Tarayıcı "yüklenebilir" derse alttaki satırda "Uygulama olarak yükle" düğmesi çıkar. */
+  if ('serviceWorker' in navigator && !inClaude && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* desteklenmiyorsa sadece web olarak çalışır */ });
+  }
+  let installEvent = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installEvent = e;
+    const b = $('installBtn');
+    b.hidden = false;
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    const r = await installEvent.userChoice.catch(() => null);
+    if (r && r.outcome === 'accepted') { $('installBtn').hidden = true; status('Not Defterim uygulama olarak yüklendi ✓'); }
+    installEvent = null;
+  });
+  window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
+
   renderAll();
   startCloud();
 })();
