@@ -2111,8 +2111,9 @@
       if (pendingCount()) schedulePush(300); else setNet('ok');
     } catch (e) {
       pushing = false;
-      const hard = e && (e.code === 'quota_exceeded' || e.code === 'invalid_argument' || e.code === 'revoked');
+      const hard = e && (e.code === 'quota_exceeded' || e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'permission-denied');
       setNet(hard ? 'error' : 'offline', pendingCount());
+      cloudProblem(e);
       if (!hard) schedulePush(20000);   // biraz sonra tekrar dene
     }
   }
@@ -2195,7 +2196,18 @@
   function subscribe() {
     if (!cloud) return;
     if (unsub) { try { unsub(); } catch (e) { /* zaten kapalı */ } }
-    unsub = cloud.col.onSnapshot(onRemote, () => { unsub = null; setNet('offline', pendingCount()); });
+    unsub = cloud.col.onSnapshot(onRemote, e => {
+      unsub = null;
+      setNet(e && e.code === 'permission-denied' ? 'error' : 'offline', pendingCount());
+      cloudProblem(e);
+    });
+  }
+  // bulut bir hata verirse sebebini alttaki durum satırına yaz (sorunu bulmayı kolaylaştırır)
+  function cloudProblem(e) {
+    const code = (e && e.code) || '';
+    if (code === 'permission-denied') status('Bulut izin vermedi (permission-denied): Firebase → Firestore → Rules sekmesindeki kural yayınlanmamış ya da hatalı olabilir.');
+    else if (code === 'timeout' || code === 'unavailable') status(`Buluta ulaşılamadı (${code}): internet bağlantısı yok ya da bir reklam engelleyici/antivirüs Firebase'i engelliyor olabilir. Notlar bu cihazda güvende.`);
+    else if (code) status(`Bulut hatası: ${code}. Notlar bu cihazda güvende.`);
   }
   async function startCloud() {
     if (!inClaude) {
