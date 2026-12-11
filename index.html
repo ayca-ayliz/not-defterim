@@ -25,6 +25,8 @@
     --purple: #8b4fd8;
     --red: #e5484d;
     --green: #22a559;
+    --hab-on: #22a559;    /* günlük rutin düğmesi: yapıldı */
+    --hab-off: #2f6fe0;   /* günlük rutin düğmesi: yapılmadı */
     --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
     --hand: "Ink Free", "Segoe Print", "Bradley Hand", "Patrick Hand", "Comic Sans MS", cursive;
   }
@@ -502,6 +504,224 @@
     .cols { grid-template-columns: 1fr; gap: 28px; }
   }
 
+  /* ---------- Menü: bilgisayarda üstte, telefonda solda ---------- */
+  .appnav {
+    position: sticky; top: 0; z-index: 15;
+    display: flex; align-items: center; gap: 14px; padding: 8px 22px;
+    background: var(--ink); color: var(--paper);
+    font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  }
+  .brand { font-family: var(--hand); font-size: 24px; font-weight: 700; white-space: nowrap; margin-right: 6px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+  .nav-tools { display: flex; gap: 4px; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px;
+    color: color-mix(in srgb, var(--paper) 75%, transparent); font-size: 15px; font-weight: 600; white-space: nowrap;
+  }
+  .tab svg { width: 19px; height: 19px; flex: none; }
+  .tab:hover { background: color-mix(in srgb, var(--paper) 14%, transparent); color: var(--paper); }
+  .tab[aria-current="page"] { background: var(--hl); color: #1b1b1b; }
+  .tab:focus-visible { outline-color: var(--hl); }
+  #installBtn[hidden] { display: none; }
+
+  /* ---------- Sayfalar ---------- */
+  .view { display: none; padding-top: 18px; }
+  .view.active { display: block; }
+  .view.narrow > section { max-width: 680px; margin: 0 auto; }
+  .card { background: var(--side); border-radius: 16px; padding: 14px 18px 10px; }
+  .view-cal.active { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+  .cal-side { display: flex; flex-direction: column; gap: 24px; }
+  .cal-side .side-sec { margin-bottom: 0; }
+  .view .notes { margin-top: 0; }
+  .view .notes textarea { min-height: 55vh; }
+  .backup { display: flex; flex-wrap: wrap; gap: 8px; }
+  .backup button { border: 2px solid var(--ink); border-radius: 10px; padding: 2px 12px; font-size: 16px; }
+  .backup button:hover { background: var(--hl); }
+  .view-cal > .cal { min-width: 0; }
+  @media (max-width: 1000px) { .view-cal.active { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) {
+    body { padding-left: 64px; }
+    .appnav {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 64px;
+      flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 4px; overflow-y: auto;
+    }
+    .brand { display: none; }
+    .tabs { flex-direction: column; flex-wrap: nowrap; gap: 3px; }
+    .nav-tools { flex-direction: column; gap: 3px; margin-top: auto; }
+    .tab { flex-direction: column; justify-content: center; gap: 3px; padding: 8px 2px; font-size: 10.5px; }
+    .tab svg { width: 22px; height: 22px; }
+    .paper { padding: 12px 12px 20px; }
+    .card { padding: 12px 12px 8px; }
+    /* görev satırı: kategori kutusu yazının altına geçer, yazıya yer kalır */
+    .task { grid-template-columns: 32px 32px minmax(0, 1fr) 26px 26px; row-gap: 4px; }
+    .task > .cat-sel { grid-column: 3; grid-row: 2; justify-self: start; max-width: 160px; }
+  }
+
+  /* ---------- Günlük rutin (her gün açık alışkanlık listesi) ---------- */
+  .habits { margin-bottom: 26px; }
+  .habit {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) 56px 26px;
+    gap: 8px; align-items: center; padding: 5px 0;
+  }
+  .habit .text { min-height: 30px; font-size: 18px; }
+  .habit.on .text { color: var(--ink-soft); }
+  .hswitch {
+    position: relative; width: 56px; height: 30px; border-radius: 16px;
+    background: var(--hab-off); border: 2px solid color-mix(in srgb, var(--hab-off) 70%, #000);
+    transition: background .18s, border-color .18s;
+  }
+  .hswitch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .18s;
+  }
+  .hswitch svg { position: absolute; left: 6px; top: 5px; width: 16px; height: 16px; opacity: 0; transition: opacity .15s; }
+  .hswitch[aria-checked="true"] { background: var(--hab-on); border-color: color-mix(in srgb, var(--hab-on) 70%, #000); }
+  .hswitch[aria-checked="true"]::after { transform: translateX(26px); }
+  .hswitch[aria-checked="true"] svg { opacity: 1; }
+  .hswitch:hover { filter: brightness(1.07); }
+  .habit.dragging {
+    position: relative; z-index: 5; border-radius: 10px;
+    background: color-mix(in srgb, var(--hl) 40%, var(--side)); box-shadow: 0 8px 20px rgba(40, 35, 0, .2);
+  }
+  .habit-prog {
+    display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px;
+    border-top: 3px solid var(--ink); font-size: 16px; font-weight: 700; white-space: nowrap;
+  }
+  .habit-prog[hidden] { display: none; }
+  .habit-prog .bar { flex: 1; height: 12px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fffbe0; }
+  .habit-prog .bar span { display: block; height: 100%; width: 0; background: var(--hab-on); transition: width .25s; }
+
+  /* ---------- Yaklaşanlar (kalan gün sayısı) ---------- */
+  .upcoming { margin-bottom: 26px; }
+  .upcoming[hidden] { display: none; }
+  .up-item button {
+    width: 100%; display: grid; grid-template-columns: 12px minmax(0, 1fr) auto;
+    gap: 8px; align-items: center; text-align: left; padding: 5px 4px; border-radius: 8px;
+  }
+  .up-item button:hover { background: var(--hl); }
+  .up-more { font-size: 14px; color: var(--ink-soft); padding: 2px 24px; font-family: "Segoe UI", Arial, sans-serif; }
+  .dot-c { display: inline-block; width: 12px; height: 12px; flex: none; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, .35); }
+  .up-name { overflow-wrap: anywhere; font-size: 18px; line-height: 1.2; }
+  .up-name small { display: block; font-size: 13px; color: var(--ink-soft); font-family: "Segoe UI", Arial, sans-serif; }
+  .left-badge {
+    font-size: 13px; font-weight: 700; white-space: nowrap; padding: 1px 8px; border-radius: 10px;
+    background: var(--ink); color: var(--paper); font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .left-badge.soon { background: var(--red); color: #fff; }
+
+  /* ---------- Etkinlik satırı: başlangıç/bitiş, tüm gün, kategori ---------- */
+  .ev { grid-template-areas: "clk name del" "clk opts ."; row-gap: 4px; border-radius: 8px; transition: background .4s; }
+  .ev.flash { background: color-mix(in srgb, var(--hl) 70%, transparent); }
+  .ev .clocks { grid-area: clk; display: flex; flex-direction: column; gap: 4px; align-self: start; }
+  .ev .name { grid-area: name; }
+  .ev .round.del { grid-area: del; }
+  .ev-opts { grid-area: opts; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  input.clock.end { font-size: 15px; padding: 1px 4px; }
+  .allday-box {
+    width: 86px; border: 2.5px solid #000; border-radius: 6px; background: #000; color: #39ff6e;
+    font-family: Consolas, "Courier New", monospace; font-size: 14px; font-weight: 700; padding: 6px 2px;
+    text-shadow: 0 0 6px rgba(57, 255, 110, .75);
+  }
+  .mini-pill { font-size: 13px; padding: 0 8px; border: 1.5px dashed var(--ink-soft); border-radius: 10px; color: var(--ink-soft); }
+  .mini-pill:hover { background: var(--hl); color: var(--ink); }
+  .mini-pill[aria-pressed="true"] { border-style: solid; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .ev-cat { max-width: 150px; font-size: 14px; }
+
+  /* ---------- Haftalık takvim (3. sütun) ---------- */
+  .cal-head { display: flex; align-items: center; gap: 6px; border-bottom: 3px solid var(--ink); padding-bottom: 6px; min-height: 42px; }
+  .cal-head h2 { flex: 1; text-align: center; font-size: 20px; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 8px 0; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; }
+  .cal-legend button { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); border-radius: 8px; padding: 1px 5px; }
+  .cal-legend button:hover { background: var(--hl); color: var(--ink); }
+  .cal-scroll {
+    overflow: auto; max-height: calc(100vh - 210px); min-height: 360px; overscroll-behavior: contain;
+    border: 2px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 14px;
+    background: color-mix(in srgb, var(--paper) 65%, #fff);
+  }
+  .cal-grid { display: grid; grid-template-columns: 54px repeat(7, minmax(78px, 1fr)); min-width: 600px; }
+  .cal-corner, .cal-dh {
+    position: sticky; top: 0; z-index: 4; padding: 5px 3px;
+    background: color-mix(in srgb, var(--paper) 65%, #fff);
+    border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .cal-corner { left: 0; z-index: 6; }
+  .cal-dhb {
+    width: 100%; display: flex; flex-direction: column; align-items: center; padding: 3px 2px;
+    border-radius: 10px; line-height: 1.15; font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .cal-dhb .wd { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--ink-soft); }
+  .cal-dhb .dt { font-size: 16px; font-weight: 700; }
+  .cal-dhb:hover { background: var(--hl); }
+  .cal-dhb.cur { box-shadow: inset 0 0 0 2px var(--ink); }
+  .cal-dhb.today { background: var(--ink); color: var(--paper); }
+  .cal-dhb.today .wd { color: var(--paper); }
+  .cal-axis, .cal-col { margin: 10px 0; }
+  .cal-axis {
+    position: sticky; left: 0; z-index: 3;
+    background: color-mix(in srgb, var(--paper) 65%, #fff);
+  }
+  .cal-tm {
+    position: absolute; right: 6px; transform: translateY(-50%);
+    font-size: 11px; color: var(--ink-soft); font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .cal-tm.half { opacity: .55; }
+  .cal-col {
+    position: relative; cursor: cell;
+    border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    background-image:
+      repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 22%, transparent) 0 1px, transparent 1px 56px),
+      repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 8%, transparent) 0 1px, transparent 1px 28px);
+  }
+  .cal-col.cur-day { background-color: color-mix(in srgb, var(--hl) 20%, transparent); }
+  .cal-area { position: absolute; top: 0; bottom: 0; left: 2px; }
+  .cal-ev {
+    position: absolute; display: flex; flex-direction: column; overflow: hidden; text-align: left;
+    padding: 3px 6px; border-radius: 8px; border: 1.5px solid rgba(0, 0, 0, .22);
+    font-size: 13px; line-height: 1.2; color: #1b1b1b; font-family: "Segoe UI", Arial, sans-serif;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  }
+  .cal-ev { container-type: inline-size; }
+  .cal-ev b { overflow-wrap: normal; }   /* dar kutuda kelimeler harf harf bölünmesin */
+  .cal-ev small { font-size: 11px; opacity: .75; }
+  .cal-ev.short { flex-direction: row; gap: 4px; align-items: center; white-space: nowrap; padding: 0 5px; }
+  .cal-ev.short b { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .cal-ev.short small { flex: 0 1 auto; overflow: hidden; }
+  @container (max-width: 74px) { .cal-ev small { display: none; } .cal-ev b { font-size: 12px; } }
+  .cal-ev:hover, .cal-strip:hover { filter: brightness(.94); z-index: 2; }
+  .cal-strip {
+    position: absolute; top: 2px; bottom: 2px; width: 16px; padding: 0; overflow: hidden;
+    border-radius: 8px; border: 1.5px solid rgba(0, 0, 0, .22);
+  }
+  .cal-strip span {
+    display: block; margin: 0 auto; padding: 8px 0; writing-mode: vertical-rl; white-space: nowrap;
+    font-size: 11px; font-weight: 700; color: #1b1b1b; font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .cal-strip.notime { border-style: dashed; }
+  .cal-now {
+    position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none;
+    border-top: 2px dashed color-mix(in srgb, var(--red) 60%, transparent);
+  }
+  .cal-now.is-today { border-top: 2.5px solid var(--red); }
+  .cal-now.is-today::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  .cal-nowpill {
+    position: absolute; left: 3px; right: 3px; transform: translateY(-50%); z-index: 2;
+    background: var(--red); color: #fff; border-radius: 8px; padding: 1px 0; text-align: center;
+    font-size: 11px; font-weight: 700; font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .cal-pop { position: absolute; z-index: 30; width: min(290px, calc(100vw - 16px)); right: auto; top: 0; }
+  .cal-pop .pt { font-weight: 700; font-size: 20px; padding: 2px 8px; overflow-wrap: anywhere; }
+  .cal-pop .pl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 1px 8px; font-size: 15px; color: var(--ink-soft); }
+  .cal-pop .pa { display: flex; gap: 8px; padding: 6px 2px 2px; }
+  .cal-pop .pa button { font-size: 16px; text-decoration: underline; font-weight: 700; }
+  @media (max-width: 760px) { .cal-scroll { max-height: 75vh; } }
+
+  /* ayarlar: etkinlik kategorileri */
+  dialog#settings { max-height: calc(100vh - 32px); overflow: auto; }
+  .evcat-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .evcat-row input[type="color"] { width: 38px; height: 30px; padding: 0 2px; border: 2px solid var(--ink); border-radius: 8px; background: transparent; cursor: pointer; flex: none; }
+  .evcat-row input[type="text"] { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid var(--ink); background: transparent; padding: 2px 4px; }
+  .evcat-row .x { color: var(--red); font-family: Arial, sans-serif; font-weight: 700; padding: 0 6px; }
+
   /* ---------- Yazdırma (çıktı) görünümü ---------- */
   /* ---------- Kategorileri sürükleyerek sıralama ---------- */
   .grip {
@@ -600,7 +820,7 @@
 
   @media print {
     @page { margin: 12mm; }
-    .grip, .net, .from-badge, .ghost .gwhere button, .ghost .round, .carried-notes .ch button, .notes-off, .time-pick { display: none !important; }
+    .appnav, .view:not(.active), .cal, .upcoming, .ev-opts, .grip, .net, .from-badge, .ghost .gwhere button, .ghost .round, .carried-notes .ch button, .notes-off, .time-pick { display: none !important; }
     .carried-notes { border: 1.5px dashed #777; background: none; }
     .ghost { grid-template-columns: 30px minmax(0, 1fr) auto; }
     body { background: #fff; font-size: 16px; min-height: 0; }
@@ -629,17 +849,33 @@
     #notesPrint { display: block; white-space: pre-wrap; font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; }
     .notes.empty { display: none; }
     .task-count { background: none; color: #000; border: 1.5px solid #000; }
+    body { padding-left: 0 !important; }
+    .view-cal.active { display: block; }
+    .card { background: none; border: 1.5px solid #999; }
+    .hswitch, .habit-prog .bar span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
 <body>
+<nav class="appnav" id="appNav" aria-label="Menü">
+  <div class="brand">Not Defterim</div>
+  <div class="tabs">
+    <button class="tab" type="button" data-view="tasks" title="Görevler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg><span>Görevler</span></button>
+    <button class="tab" type="button" data-view="calendar" title="Takvim ve etkinlikler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg><span>Takvim</span></button>
+    <button class="tab" type="button" data-view="notes" title="Gün sonu notları"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1z"/><path d="M14 6l4 4"/></svg><span>Notlar</span></button>
+    <button class="tab" type="button" data-view="habits" title="Günlük rutin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span>Rutin</span></button>
+    <button class="tab" type="button" data-view="shopping" title="Alışveriş listesi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3h3l2.4 12h11l2-8.5H6.4"/></svg><span>Alışveriş</span></button>
+    <button class="tab" type="button" data-view="money" title="Günlük muhasebe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M16 14.5h2"/><path d="M5 6l11-3 1 3"/></svg><span>Muhasebe</span></button>
+  </div>
+  <div class="nav-tools">
+    <button class="tab" type="button" id="printBtn" title="Bu sayfayı yazdır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="2.5" y="9" width="19" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span>Yazdır</span></button>
+    <button class="tab" type="button" id="settingsBtn" title="Ayarlar, yedek ve renkler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ayarlar</span></button>
+  </div>
+</nav>
 <main class="paper">
   <button class="net" id="netBadge" type="button" data-s="local" title="Kayıt durumu">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg>
     <span class="dot" aria-hidden="true"></span><span class="nlabel" id="netLabel">bu cihazda</span>
-  </button>
-  <button class="print-btn" id="printBtn" aria-label="Bu sayfayı yazdır" title="Bu sayfayı yazdır">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="2.5" y="9" width="19" height="8" rx="2"/><path d="M6 14h12v7H6z"/><path d="M18 12h.01"/></svg>
   </button>
   <header>
     <div id="title" class="title editable" contenteditable="plaintext-only" spellcheck="false"
@@ -652,7 +888,7 @@
     </div>
   </header>
 
-  <div class="cols">
+  <section class="view" data-view="tasks" aria-label="Görevler">
     <section class="tasks" aria-label="Görevler">
       <div class="sec-head">
         <div class="title-row">
@@ -670,50 +906,90 @@
       <ul id="taskList"></ul>
       <p class="hint" id="taskHint">Görev eklemek için mavi + düğmesine tıkla.</p>
     </section>
+  </section>
 
-    <aside>
-     <div class="side-head">
-      <p class="side-hint" id="sideHint">Etkinlik, alışveriş listesi veya muhasebe eklemek için mor + düğmesine tıkla.</p>
-      <div class="addmenu">
-        <button class="round purple" id="secBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Bölüm ekle" title="Bölüm ekle">+</button>
-        <div class="menu" id="secMenu" role="menu" hidden>
-          <button role="menuitem" data-sec="events">Etkinlik</button>
-          <button role="menuitem" data-sec="shopping">Alışveriş listesi</button>
-          <button role="menuitem" data-sec="money">Günlük muhasebe</button>
-        </div>
+  <section class="view view-cal" data-view="calendar" aria-label="Takvim ve etkinlikler">
+    <section class="cal" aria-label="Haftalık takvim">
+      <div class="cal-head">
+        <button class="nav" id="calPrev" aria-label="Önceki hafta" title="Önceki hafta">‹</button>
+        <h2 id="calTitle"></h2>
+        <button class="nav" id="calNext" aria-label="Sonraki hafta" title="Sonraki hafta">›</button>
+        <button class="pill" id="calToday" title="Bugünün haftasına dön">bugün</button>
       </div>
-     </div>
-
-     <section class="side-sec events" data-sec="events" aria-label="Saatli etkinlikler" hidden>
+      <div class="cal-legend" id="calLegend"></div>
+      <div class="cal-scroll" id="calScroll">
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+    </section>
+    <div class="cal-side">
+     <section class="side-sec events card" data-sec="events" aria-label="Saatli etkinlikler">
       <div class="sec-head">
         <h2>Etkinlikler</h2>
         <div class="tools">
-          <button class="gear remove-sec" data-sec="events">kaldır</button>
+          <button class="gear" id="evCatBtn" title="Etkinlik kategorileri ve takvim renkleri">kategoriler</button>
           <button class="round add" id="addEvent" aria-label="Etkinlik ekle" title="Etkinlik ekle">+</button>
         </div>
       </div>
       <ul id="eventList"></ul>
-      <p class="hint" id="eventHint">Saatli bir etkinlik eklemek için + düğmesine tıkla.</p>
+      <p class="hint" id="eventHint">Bu güne etkinlik eklemek için + düğmesine ya da takvimde boş bir saate tıkla.</p>
      </section>
+     <section class="side-sec upcoming card" id="upcoming" aria-label="Yaklaşan etkinlikler" hidden>
+      <div class="sec-head"><h2>Yaklaşanlar</h2></div>
+      <ul id="upList"></ul>
+     </section>
+    </div>
+  </section>
 
-     <section class="side-sec shop" data-sec="shopping" aria-label="Alışveriş listesi" hidden>
+  <section class="view" data-view="notes" aria-label="Notlar">
+  <section class="notes" aria-label="Gün sonu notları">
+    <div class="sec-head">
+      <span class="pencil" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1z"/><path d="M14 6l4 4"/></svg>
+      </span>
+    </div>
+    <p class="notes-off" id="notesOff" hidden>Bu günün notları sonraki günlere devredilmiyor. <button type="button" id="notesOn">yeniden devret</button></p>
+    <div class="carried-notes" id="carriedNotes" hidden></div>
+    <textarea id="notes" placeholder="Günlük notlar ve yarın için planlar…" spellcheck="false" aria-label="Gün sonu notları"></textarea>
+    <div id="notesPrint" aria-hidden="true"></div>
+  </section>
+  </section>
+
+  <section class="view narrow" data-view="habits" aria-label="Günlük rutin">
+     <section class="side-sec habits card" aria-label="Günlük rutin">
+      <div class="sec-head">
+        <h2>Günlük Rutin</h2>
+        <div class="tools">
+          <button class="round dark" id="addHabit" aria-label="Alışkanlık ekle" title="Alışkanlık ekle">+</button>
+        </div>
+      </div>
+      <ul id="habitList"></ul>
+      <p class="hint" id="habitHint">Her gün yapmak istediklerini (egzersiz, su içmek, kitap okumak…) eklemek için + düğmesine tıkla. Liste her gün kendiliğinden açılır.</p>
+      <div class="habit-prog" id="habitProg" hidden>
+        <div class="bar" aria-hidden="true"><span id="habitBar"></span></div>
+        <span id="habitTxt" role="status"></span>
+      </div>
+     </section>
+  </section>
+
+  <section class="view narrow" data-view="shopping" aria-label="Alışveriş listesi">
+     <section class="side-sec shop card" data-sec="shopping" aria-label="Alışveriş listesi">
       <div class="sec-head">
         <h2>Alışveriş Listesi</h2>
         <div class="tools">
-          <button class="gear remove-sec" data-sec="shopping">kaldır</button>
           <button class="round dark" id="addShop" aria-label="Ürün ekle" title="Ürün ekle">+</button>
         </div>
       </div>
       <ul id="shopList"></ul>
       <p class="hint" id="shopHint">Alınacakları eklemek için + düğmesine tıkla.</p>
      </section>
+  </section>
 
-     <section class="side-sec money" data-sec="money" aria-label="Günlük muhasebe" hidden>
+  <section class="view narrow" data-view="money" aria-label="Günlük muhasebe">
+     <section class="side-sec money card" data-sec="money" aria-label="Günlük muhasebe">
       <div class="sec-head">
         <h2>Günlük Muhasebe</h2>
         <div class="tools">
           <button class="gear" id="catToggle" aria-expanded="false">kategoriler</button>
-          <button class="gear remove-sec" data-sec="money">kaldır</button>
           <button class="round dark" id="addExp" aria-label="Harcama ekle" title="Harcama ekle">+</button>
         </div>
       </div>
@@ -728,27 +1004,9 @@
       <p class="hint" id="expHint">Harcama eklemek için + düğmesine tıkla.</p>
       <div class="total"><span>Toplam</span><span id="total">0,00 ₺</span></div>
      </section>
-    </aside>
-  </div>
-
-  <section class="notes" aria-label="Gün sonu notları">
-    <div class="sec-head">
-      <span class="pencil" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1z"/><path d="M14 6l4 4"/></svg>
-      </span>
-    </div>
-    <p class="notes-off" id="notesOff" hidden>Bu günün notları sonraki günlere devredilmiyor. <button type="button" id="notesOn">yeniden devret</button></p>
-    <div class="carried-notes" id="carriedNotes" hidden></div>
-    <textarea id="notes" placeholder="Günlük notlar ve yarın için planlar…" spellcheck="false" aria-label="Gün sonu notları"></textarea>
-    <div id="notesPrint" aria-hidden="true"></div>
   </section>
 
   <footer>
-    <button id="settingsBtn">⚙ Ayarlar</button>
-    <button id="exportBtn">Yedeği indir</button>
-    <button id="importBtn">Yedekten yükle</button>
-    <button id="installBtn" type="button" hidden>📲 Uygulama olarak yükle</button>
-    <input type="file" id="importFile" accept="application/json,.json" hidden>
     <span id="status" role="status"></span>
     <span class="local-note" id="localNote" hidden></span>
     <span class="local-note" id="account" hidden></span>
@@ -768,8 +1026,8 @@
     <div class="swatches" id="hlSw"></div>
   </div>
   <div class="set-row">
-    <span class="lbl">Yan bölüm rengi</span>
-    <small>Etkinlik, alışveriş listesi ve muhasebenin olduğu sağ taraf</small>
+    <span class="lbl">Kutu rengi</span>
+    <small>Rutin, etkinlikler, yaklaşanlar, alışveriş listesi ve muhasebe kutularının rengi</small>
     <div class="swatches" id="sideSw"></div>
   </div>
   <div class="set-row">
@@ -778,8 +1036,35 @@
     <div class="swatches" id="prioSw"></div>
   </div>
   <div class="set-row">
+    <span class="lbl">Rutin düğmesi: yapıldı</span>
+    <small>Günlük rutindeki kaydırmalı düğmenin "tamam" rengi</small>
+    <div class="swatches" id="habOnSw"></div>
+  </div>
+  <div class="set-row">
+    <span class="lbl">Rutin düğmesi: yapılmadı</span>
+    <div class="swatches" id="habOffSw"></div>
+  </div>
+  <div class="set-row" id="evCatBox">
+    <span class="lbl">Etkinlik kategorileri</span>
+    <small>Takvimde her etkinlik kategorisinin renginde görünür. Renk kutusuna tıklayıp değiştirebilirsin.</small>
+    <div id="evCatRows"></div>
+    <form class="catadd" id="evCatForm">
+      <input id="evCatInput" placeholder="Yeni kategori" maxlength="24" aria-label="Yeni etkinlik kategorisi">
+      <button type="submit">Ekle</button>
+    </form>
+  </div>
+  <div class="set-row">
     <label for="fontSel">Yazı tipi</label>
     <select id="fontSel"></select>
+  </div>
+  <div class="set-row">
+    <span class="lbl">Yedek</span>
+    <div class="backup">
+      <button id="exportBtn" type="button">Yedeği indir</button>
+      <button id="importBtn" type="button">Yedekten yükle</button>
+      <button id="installBtn" type="button" hidden>📲 Uygulama olarak yükle</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
   </div>
   <div class="set-actions">
     <button id="resetSet">Varsayılana dön</button>
@@ -840,13 +1125,14 @@
     d.events = Array.isArray(d.events) ? d.events : [];     // eski kayıtlarda yok; boş liste olarak eklenir
     d.shopping = Array.isArray(d.shopping) ? d.shopping : [];
     d.sections = d.sections && typeof d.sections === 'object' ? d.sections : {};
+    d.habitsDone = d.habitsDone && typeof d.habitsDone === 'object' ? d.habitsDone : {};   // { alışkanlık id: true/false }
     // eski günlerde içi dolu olan bölümler açık sayılır
     for (const [sec, key] of Object.entries(SEC_LIST)) if (d[key].length) d.sections[sec] = true;
     return d;
   }
   const isEmpty = d => !d.title && !d.notes && !(d.tasks || []).length &&
     !(d.expenses || []).length && !(d.events || []).length && !(d.shopping || []).length &&
-    !Object.values(d.sections || {}).some(Boolean);
+    !Object.values(d.sections || {}).some(Boolean) && !Object.values(d.habitsDone || {}).some(Boolean);
 
   let timer;
   function writeNow() {
@@ -859,6 +1145,7 @@
       status('Kaydedilemedi! "Yedeği indir" ile yedek al.');
     }
     if (typeof schedulePush === 'function') schedulePush();   // çevrimiçi deftere de gönder
+    scheduleCal();   // takvim ve "yaklaşanlar" da güncellensin
   }
   // her değişiklik anında kaydedilir (veri küçük, beklemeye gerek yok)
   function save() { writeNow(); }
@@ -883,7 +1170,7 @@
   pick.addEventListener('change', () => { if (pick.value) go(pick.value); });
   $('prevDay').addEventListener('click', () => go(shift(cur, -1)));
   $('nextDay').addEventListener('click', () => go(shift(cur, 1)));
-  function go(k) { writeNow(); cur = k; hideCarryMsg(); closeDayMenu(); renderAll(); }
+  function go(k) { writeNow(); cur = k; hideCarryMsg(); closeDayMenu(); closeCalPop(); renderAll(); }
 
   function renderHeader() {
     const d = fromKey(cur);
@@ -1414,12 +1701,70 @@
     if (h > 23 || m > 59) return '';
     return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
   }
+  const toMin = t => (typeof t === 'string' && /^\d\d:\d\d$/.test(t)) ? (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) : null;
+  const fromMin = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+  // Etkinlik kategorileri bütün günlerde ortaktır; her birinin takvimde kendi rengi var (ayarlardan değişir).
+  // Kullanıcı dokunana kadar varsayılanlar kullanılır (state.eventCats boş kalır).
+  const DEFAULT_EVCATS = [
+    { id: 'odev', name: 'Ödev / teslim', color: '#f7d774' },
+    { id: 'proje', name: 'Proje', color: '#a9c8f5' },
+    { id: 'sinav', name: 'Sınav', color: '#f5a9b8' },
+    { id: 'ders', name: 'Ders / toplantı', color: '#d3c0f5' },
+    { id: 'sosyal', name: 'Sosyal', color: '#b5e3b0' },
+    { id: 'spor', name: 'Spor / sağlık', color: '#f9c58d' }
+  ];
+  const EV_PALETTE = ['#f7d774', '#a9c8f5', '#f5a9b8', '#d3c0f5', '#b5e3b0', '#f9c58d', '#9fe0d8', '#e8b4e0'];
+  const NOCAT_COLOR = '#e6e3d3';
+  const evCats = () => Array.isArray(state.eventCats) ? state.eventCats : DEFAULT_EVCATS;
+  const ownEvCats = () => (state.eventCats = Array.isArray(state.eventCats) ? state.eventCats : DEFAULT_EVCATS.map(c => Object.assign({}, c)));
+  const evCat = id => id ? evCats().find(c => c.id === id) : null;
+  const evColor = ev => (evCat(ev.cat) || {}).color || NOCAT_COLOR;
+  const evTimeText = ev => ev.allDay ? 'tüm gün' : !ev.time ? 'saat yok' : ev.time + (ev.end && ev.end !== ev.time ? '–' + ev.end : '');
+  // kaç gün kaldı: cihazın bugünkü tarihine göre (gece yarısı geçince kendiliğinden azalır)
+  const daysLeft = k => Math.round((fromKey(k) - fromKey(toKey(new Date()))) / 864e5);
+  const leftText = n => n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün kaldı`;
+  const leftBadge = n => el('span', { className: 'left-badge' + (n <= 3 ? ' soon' : ''), textContent: leftText(n) });
+
   function sortEvents() {
-    // saati olanlar saate göre, saati boş olanlar en sonda
-    day().events.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+    // önce tüm gün sürenler, sonra saate göre; saati boş olanlar en sonda
+    day().events.sort((a, b) => (!!b.allDay - !!a.allDay) || (a.time || '99:99').localeCompare(b.time || '99:99'));
+  }
+  // saat kutusu: f = 'time' (başlangıç) veya 'end' (bitiş)
+  function clockInput(ev, f, name) {
+    const end = f === 'end';
+    const clock = el('input', {
+      className: 'clock' + (end ? ' end' : ''), value: ev[f] || '', placeholder: end ? 'bitiş' : '--:--', maxLength: 5,
+      inputMode: 'numeric', autocomplete: 'off',
+      title: end ? 'Bitiş saati (isteğe bağlı; takvimde etkinlik bu saate kadar uzanır)' : 'Başlangıç saati (örn. 1930 yaz → 19:30)'
+    });
+    clock.setAttribute('aria-label', end ? 'Bitiş saati' : 'Başlangıç saati');
+    clock.setAttribute('aria-haspopup', 'dialog');
+    if (touchOnly) clock.inputMode = 'none';   // telefonda klavye açılmasın, saat seçiciden seçilsin
+    clock.addEventListener('focus', () => { clock.select(); openTimePick(ev, clock, f); });
+    clock.addEventListener('click', () => { if (timePick.hidden) openTimePick(ev, clock, f); });
+    clock.addEventListener('input', () => {
+      closeTimePick();   // elle yazmaya başlayınca seçici kapanır
+      const dg = clock.value.replace(/\D/g, '').slice(0, 4);
+      clock.value = dg.length > 2 ? dg.slice(0, 2) + ':' + dg.slice(2) : dg;
+      // 4 rakam yazılınca saat tamamdır: hemen sıraya koy, imleci etkinlik adına geçir
+      if (dg.length === 4 && normTime(dg)) {
+        ev[f] = normTime(dg); save();
+        renderEvents(ev.id, 'name');
+      }
+    });
+    clock.addEventListener('blur', () => {
+      if (!clock.isConnected) return;
+      const t = normTime(clock.value.replace(/\D/g, ''));
+      clock.value = t; ev[f] = t; save();
+    });
+    clock.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); name.focus(); }
+    });
+    return clock;
   }
   let renderingEvents = false;
-  // focusId: odaklanılacak etkinlik, field: 'clock' (saat) veya 'name' (ad)
+  // focusId: odaklanılacak etkinlik, field: 'clock' (başlangıç), 'end' (bitiş) veya 'name' (ad)
   function renderEvents(focusId, field = 'clock') {
     if (renderingEvents) return;
     renderingEvents = true;
@@ -1429,48 +1774,11 @@
     sortEvents();
     const evs = day().events;
     $('eventHint').hidden = evs.length > 0;
+    const left = daysLeft(cur);
     let toFocus = null;
     for (const ev of evs) {
-      const li = el('li', { className: 'ev' });
-      const clock = el('input', {
-        className: 'clock', value: ev.time || '', placeholder: '--:--', maxLength: 5,
-        inputMode: 'numeric', autocomplete: 'off', title: 'Saat (örn. 1930 yaz → 19:30)'
-      });
-      clock.setAttribute('aria-label', 'Saat');
-      clock.setAttribute('aria-haspopup', 'dialog');
-      if (touchOnly) clock.inputMode = 'none';   // telefonda klavye açılmasın, saat seçiciden seçilsin
-      clock.addEventListener('focus', () => { clock.select(); openTimePick(ev, clock); });
-      clock.addEventListener('click', () => { if (timePick.hidden) openTimePick(ev, clock); });
-      clock.addEventListener('input', () => {
-        closeTimePick();   // elle yazmaya başlayınca seçici kapanır
-        const dg = clock.value.replace(/\D/g, '').slice(0, 4);
-        clock.value = dg.length > 2 ? dg.slice(0, 2) + ':' + dg.slice(2) : dg;
-        // 4 rakam yazılınca saat tamamdır: hemen kronolojik sıraya koy, imleci etkinlik adına geçir
-        if (dg.length === 4 && normTime(dg)) {
-          ev.time = normTime(dg); save();
-          renderEvents(ev.id, 'name');
-        }
-      });
-      clock.addEventListener('blur', () => {
-        if (!clock.isConnected) return;
-        const t = normTime(clock.value.replace(/\D/g, ''));
-        clock.value = t; ev.time = t; save();
-      });
-      // "930" gibi kısa yazılan saatler: satırdan çıkınca sıraya girer
-      li.addEventListener('focusout', e => {
-        if (renderingEvents || !li.isConnected || li.contains(e.relatedTarget)) return;
-        const before = day().events.map(x => x.id).join();
-        sortEvents();
-        if (day().events.map(x => x.id).join() !== before) {
-          const next = e.relatedTarget;
-          renderEvents();
-          if (next && next.isConnected) next.focus();
-        }
-      });
-      clock.addEventListener('keydown', e => {
-        if (e.key === 'Enter') { e.preventDefault(); li.querySelector('.name').focus(); }
-      });
-      if (ev.id === focusId && field === 'clock') toFocus = clock;
+      const li = el('li', { className: 'ev' + (ev.allDay ? ' allday' : '') });
+      li.dataset.id = ev.id;
 
       const name = el('div', { className: 'name editable', textContent: ev.name || '', spellcheck: false });
       name.setAttribute('contenteditable', 'plaintext-only');
@@ -1484,13 +1792,57 @@
       name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
       if (ev.id === focusId && field === 'name') toFocus = name;
 
+      // saatler: başlangıç ve (isteğe bağlı) bitiş; tüm gün sürenlerde saat yerine "TÜM GÜN"
+      const clocks = el('div', { className: 'clocks' });
+      if (ev.allDay) {
+        const box = el('button', { type: 'button', className: 'allday-box', textContent: 'TÜM GÜN', title: 'Saat vermek için tıkla' });
+        box.addEventListener('click', () => { ev.allDay = false; renderEvents(ev.id, 'clock'); save(); });
+        clocks.append(box);
+      } else {
+        for (const f of ['time', 'end']) {
+          const c = clockInput(ev, f, name);
+          clocks.append(c);
+          if (ev.id === focusId && field === (f === 'time' ? 'clock' : 'end')) toFocus = c;
+        }
+      }
+      // "930" gibi kısa yazılan saatler: satırdan çıkınca sıraya girer
+      li.addEventListener('focusout', e => {
+        if (renderingEvents || !li.isConnected || li.contains(e.relatedTarget)) return;
+        const before = day().events.map(x => x.id).join();
+        sortEvents();
+        if (day().events.map(x => x.id).join() !== before) {
+          const next = e.relatedTarget;
+          renderEvents();
+          if (next && next.isConnected) next.focus();
+        }
+      });
+
       const del = el('button', { className: 'round del', textContent: '✕', title: 'Etkinliği sil' });
       del.setAttribute('aria-label', 'Etkinliği sil');
       del.addEventListener('click', () => {
         day().events = day().events.filter(y => y.id !== ev.id);
         renderEvents(); save();
       });
-      li.append(clock, name, del);
+
+      // alt satır: kategori (takvimdeki renk), tüm gün düğmesi, kalan gün
+      const cat = el('select', { className: 'cat-sel ev-cat', title: 'Etkinlik kategorisi (takvimdeki rengi)' });
+      cat.setAttribute('aria-label', 'Etkinlik kategorisi');
+      cat.append(el('option', { value: '', textContent: 'kategori yok' }));
+      for (const c of evCats()) cat.append(el('option', { value: c.id, textContent: c.name || 'İsimsiz' }));
+      cat.append(el('option', { value: '__edit', textContent: '✎ kategoriler / renkler' }));
+      cat.value = evCat(ev.cat) ? ev.cat : '';
+      if (evCat(ev.cat)) cat.style.background = evColor(ev); else cat.classList.add('empty');
+      cat.addEventListener('change', () => {
+        if (cat.value === '__edit') { cat.value = evCat(ev.cat) ? ev.cat : ''; openSettings('evCatBox'); return; }
+        ev.cat = cat.value; renderEvents(); save();
+      });
+      const all = el('button', { type: 'button', className: 'mini-pill', textContent: 'tüm gün', title: 'Bütün gün süren etkinlik (takvimde ince bir şerit olur)' });
+      all.setAttribute('aria-pressed', String(!!ev.allDay));
+      all.addEventListener('click', () => { ev.allDay = !ev.allDay; renderEvents(); save(); });
+      const opts = el('div', { className: 'ev-opts' }, [cat, all]);
+      if (left > 0) opts.append(leftBadge(left));
+
+      li.append(clocks, name, del, opts);
       list.append(li);
     }
     if (toFocus) {
@@ -1501,6 +1853,14 @@
       }
     }
   }
+  // etkinliği listede bulup kısa süre vurgula
+  function showEventRow(id) {
+    const row = $('eventList').querySelector(`.ev[data-id="${id}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.add('flash');
+    setTimeout(() => row.classList.remove('flash'), 1600);
+  }
   /* ---------- Saat seçici: önce saat, sonra dakika (elle yazmak da hâlâ mümkün) ---------- */
   const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
   const timePick = el('div', { className: 'menu time-pick', id: 'timePick' });
@@ -1510,10 +1870,10 @@
   document.body.append(timePick);
   // düğmelere tıklayınca odak saat kutusunda kalsın (yoksa liste yeniden çizilir)
   timePick.addEventListener('pointerdown', e => e.preventDefault());
-  let tp = null;   // { ev, clock, hour }
+  let tp = null;   // { ev, clock, field, hour }
   const pad2 = n => String(n).padStart(2, '0');
-  function openTimePick(ev, clock) {
-    tp = { ev, clock, hour: ev.time ? ev.time.slice(0, 2) : null };
+  function openTimePick(ev, clock, field = 'time') {
+    tp = { ev, clock, field, hour: ev[field] ? ev[field].slice(0, 2) : null };
     drawTimePick();
     timePick.hidden = false;
     const r = clock.getBoundingClientRect(), w = timePick.offsetWidth, h = timePick.offsetHeight;
@@ -1524,11 +1884,12 @@
   }
   function closeTimePick() { timePick.hidden = true; tp = null; }
   function setTime(t) {
-    tp.ev.time = t; tp.clock.value = t; save();
+    tp.ev[tp.field] = t; tp.clock.value = t; save();
   }
   function drawTimePick() {
     timePick.textContent = '';
-    const { ev, hour } = tp;
+    const { ev, hour, field } = tp;
+    const v = ev[field] || '';
     const cell = (label, pressed, onPick, disabled) => {
       const b = el('button', { type: 'button', textContent: label, disabled: !!disabled });
       b.setAttribute('aria-pressed', String(!!pressed));
@@ -1540,14 +1901,14 @@
       const hh = pad2(h);
       hours.append(cell(hh, hour === hh, () => {
         tp.hour = hh;
-        setTime(hh + ':' + (ev.time ? ev.time.slice(3, 5) : '00'));
+        setTime(hh + ':' + (v ? v.slice(3, 5) : '00'));
         drawTimePick();
       }));
     }
     const mins = el('div', { className: 'tp-grid' });
     for (let m = 0; m < 60; m += 5) {
       const mm = pad2(m);
-      mins.append(cell(':' + mm, !!hour && ev.time && ev.time.slice(3, 5) === mm, () => {
+      mins.append(cell(':' + mm, !!hour && v && v.slice(3, 5) === mm, () => {
         const ref = tp.ev;
         setTime(tp.hour + ':' + mm);
         closeTimePick();
@@ -1559,7 +1920,7 @@
     const ok = el('button', { type: 'button', textContent: 'tamam' });
     ok.addEventListener('click', () => { const ref = tp.ev; closeTimePick(); renderEvents(ref.id, 'name'); });
     timePick.append(
-      el('div', { className: 'menu-title', textContent: 'Saat' }), hours,
+      el('div', { className: 'menu-title', textContent: field === 'end' ? 'Bitiş saati' : 'Başlangıç saati' }), hours,
       el('div', { className: 'menu-title', textContent: hour ? 'Dakika' : 'Dakika (önce saati seç)' }), mins,
       el('div', { className: 'tp-foot' }, [clear, ok])
     );
@@ -1571,7 +1932,7 @@
   window.addEventListener('resize', closeTimePick);
 
   function addEvent() {
-    const ev = { id: uid(), time: '', name: '' };
+    const ev = { id: uid(), time: '', end: '', name: '', cat: '', allDay: false };
     day().events.push(ev);
     renderEvents(ev.id); save();
   }
@@ -1639,61 +2000,9 @@
   }
   $('addShop').addEventListener('click', () => addShopItem());
 
-  /* ---------- Mor + : bölüm ekleme menüsü ---------- */
-  const secMenu = $('secMenu'), secBtn = $('secBtn');
-  function openMenu(open) {
-    secMenu.hidden = !open;
-    secBtn.setAttribute('aria-expanded', String(open));
-    if (open) { const first = secMenu.querySelector('button:not(:disabled)'); if (first) first.focus(); }
-  }
-  secBtn.addEventListener('click', e => { e.stopPropagation(); openMenu(secMenu.hidden); });
-  document.addEventListener('click', e => { if (!secMenu.hidden && !secMenu.contains(e.target)) openMenu(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !secMenu.hidden) { openMenu(false); secBtn.focus(); } });
-  secMenu.addEventListener('click', e => {
-    const b = e.target.closest('button[data-sec]');
-    if (!b || b.disabled) return;
-    openMenu(false);
-    day().sections[b.dataset.sec] = true;
-    renderSide();
-    // bölüm açılınca ilk satırı hazır getir
-    if (b.dataset.sec === 'events') addEvent();
-    else if (b.dataset.sec === 'shopping') addShopItem();
-    else addExpense();
-  });
+  $('evCatBtn').addEventListener('click', () => openSettings('evCatBox'));
 
-  // "kaldır": boşsa hemen kaldırır, doluysa bir kez daha tıklayınca siler
-  for (const btn of document.querySelectorAll('.remove-sec')) {
-    let timer = null;
-    btn.addEventListener('click', () => {
-      const sec = btn.dataset.sec, d = day(), key = SEC_LIST[sec];
-      if (d[key].length && !btn.classList.contains('confirm')) {
-        btn.classList.add('confirm');
-        btn.textContent = 'içindekiler silinsin mi?';
-        timer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = 'kaldır'; }, 4000);
-        return;
-      }
-      clearTimeout(timer);
-      btn.classList.remove('confirm'); btn.textContent = 'kaldır';
-      d[key] = [];
-      d.sections[sec] = false;
-      if (sec === 'money') toggleCats(false);
-      renderSide(); save();
-    });
-  }
-
-  function renderSide() {
-    const d = day();
-    let any = false;
-    for (const sec of Object.keys(SEC_LIST)) {
-      const on = !!d.sections[sec];
-      any = any || on;
-      document.querySelector(`.side-sec[data-sec="${sec}"]`).hidden = !on;
-      secMenu.querySelector(`button[data-sec="${sec}"]`).disabled = on;
-    }
-    $('sideHint').hidden = any;
-    document.querySelector('.cols').classList.toggle('no-side', !any);  // çıktıda boş sağ bölüm görünmesin
-    renderEvents(); renderShopping(); renderExpenses();
-  }
+  function renderSide() { renderEvents(); renderShopping(); renderExpenses(); }
 
   /* ---------- Günlük muhasebe ---------- */
   function parseAmount(v) {
@@ -1907,11 +2216,13 @@
   });
 
   /* ---------- Ayarlar: sayfa rengi, belirginlik rengi, öncelik rengi, yazı tipi ---------- */
-  const DEFAULT_SET = { paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', font: 'Ink Free' };
+  const DEFAULT_SET = { paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', habitOn: '#22a559', habitOff: '#2f6fe0', font: 'Ink Free' };
   const PAPERS = ['#f5f4dc', '#ffffff', '#f1f0ec', '#fbeef0', '#e9f5ec', '#eaf1fb', '#f0eafb'];
   const SIDES  = ['#f5e8dc', '#f5f4dc', '#ffffff', '#eaf1fb', '#e9f5ec', '#f8e6ee', '#efeafb'];
   const HLS    = ['#bcd8ff', '#f7e27a', '#c8f0c4', '#ffd0dc', '#e3d2ff', '#ffd9b0'];
   const PRIOS  = ['#f7e27a', '#bcd8ff', '#c8f0c4', '#ffd0dc', '#e3d2ff', '#ffd9b0'];
+  const HAB_ON  = ['#22a559', '#2f6fe0', '#8b4fd8', '#e5484d', '#f08c2e', '#1b1b1b'];
+  const HAB_OFF = ['#2f6fe0', '#9a9886', '#c9c7a6', '#8b4fd8', '#e5484d', '#1b1b1b'];
   const FONTS = [
     ['Ink Free', 'El yazısı (Ink Free)'],
     ['Segoe Print', 'El yazısı 2 (Segoe Print)'],
@@ -1930,6 +2241,8 @@
     root.setProperty('--side', s.side);
     root.setProperty('--hl', s.hl);
     root.setProperty('--hl-prio', s.prio);
+    root.setProperty('--hab-on', s.habitOn);
+    root.setProperty('--hab-off', s.habitOff);
     root.setProperty('--hand', `"${s.font}", "Ink Free", "Segoe Print", "Patrick Hand", "Comic Sans MS", cursive`);
   }
 
@@ -1957,6 +2270,9 @@
     buildSwatches('hlSw', HLS, 'hl', 'Belirginlik rengi');
     buildSwatches('sideSw', SIDES, 'side', 'Yan bölüm rengi');
     buildSwatches('prioSw', PRIOS, 'prio', 'Öncelik kutusu rengi');
+    buildSwatches('habOnSw', HAB_ON, 'habitOn', 'Rutin düğmesi yapıldı rengi');
+    buildSwatches('habOffSw', HAB_OFF, 'habitOff', 'Rutin düğmesi yapılmadı rengi');
+    buildEvCatUI();
     const sel = $('fontSel');
     if (!sel.options.length) {
       for (const [f, name] of FONTS) {
@@ -1974,7 +2290,44 @@
     if (!live) buildSettingsUI();
   }
   $('fontSel').addEventListener('change', e => setSetting('font', e.target.value));
-  $('settingsBtn').addEventListener('click', () => { buildSettingsUI(); $('settings').showModal(); });
+  function openSettings(scrollTo) {
+    buildSettingsUI();
+    if (!$('settings').open) $('settings').showModal();
+    if (scrollTo) $(scrollTo).scrollIntoView({ block: 'start' });
+  }
+  $('settingsBtn').addEventListener('click', () => openSettings());
+
+  // Etkinlik kategorileri: ad, renk, silme, ekleme (değişiklik takvime hemen yansır)
+  const ownCat = id => ownEvCats().find(x => x.id === id);
+  function refreshEvViews() { renderEvents(); renderCalendar(); renderUpcoming(); }
+  function buildEvCatUI() {
+    const box = $('evCatRows');
+    box.textContent = '';
+    for (const c of evCats()) {
+      const color = el('input', { type: 'color', value: c.color, title: 'Rengi değiştir' });
+      color.setAttribute('aria-label', `${c.name} rengi`);
+      color.addEventListener('input', () => { ownCat(c.id).color = color.value; refreshEvViews(); save(); });
+      const name = el('input', { type: 'text', value: c.name, maxLength: 24 });
+      name.setAttribute('aria-label', 'Kategori adı');
+      name.addEventListener('input', () => { ownCat(c.id).name = name.value; refreshEvViews(); save(); });
+      const x = el('button', { type: 'button', className: 'x', textContent: '✕', title: 'Kategoriyi sil (etkinlikler kategorisiz kalır)' });
+      x.setAttribute('aria-label', `${c.name} kategorisini sil`);
+      x.addEventListener('click', () => {
+        state.eventCats = ownEvCats().filter(y => y.id !== c.id);
+        buildEvCatUI(); refreshEvViews(); save();
+      });
+      box.append(el('div', { className: 'evcat-row' }, [color, name, x]));
+    }
+  }
+  $('evCatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('evCatInput').value.trim();
+    if (!v) return;
+    const L = ownEvCats();
+    L.push({ id: uid(), name: v, color: EV_PALETTE[L.length % EV_PALETTE.length] });
+    $('evCatInput').value = '';
+    buildEvCatUI(); refreshEvViews(); save();
+  });
   $('closeSet').addEventListener('click', () => $('settings').close());
   $('resetSet').addEventListener('click', () => {
     state.settings = Object.assign({}, DEFAULT_SET);
@@ -2001,19 +2354,23 @@
     for (const k of ['tasks', 'events', 'shopping', 'expenses']) r[k] = mergeList(n[k] || [], o[k] || []);
     r.title = n.title || o.title || '';
     r.notes = mergeText(n.notes || '', o.notes || '');
+    r.habitsDone = Object.assign({}, o.habitsDone, n.habitsDone);
     r.sections = {};
     for (const s of new Set([...Object.keys(o.sections || {}), ...Object.keys(n.sections || {})])) {
       r.sections[s] = !!((n.sections || {})[s] || (o.sections || {})[s]);
     }
     return r;
   }
-  const metaOf = s => ({ categories: s.categories || [], added: s.added || {}, taskLists: s.taskLists || [], settings: s.settings || null });
+  const metaOf = s => ({ categories: s.categories || [], added: s.added || {}, taskLists: s.taskLists || [], settings: s.settings || null,
+    habits: s.habits || [], eventCats: s.eventCats });
   function mergeMeta(n, o) {
     const seen = new Set(n.categories.map(c => c.toLocaleLowerCase('tr')));
     return {
       categories: n.categories.concat(o.categories.filter(c => !seen.has(c.toLocaleLowerCase('tr')))),
       added: Object.assign({}, o.added, n.added),
       taskLists: mergeList(n.taskLists, o.taskLists),
+      habits: mergeList(n.habits || [], o.habits || []),
+      eventCats: n.eventCats && o.eventCats ? mergeList(n.eventCats, o.eventCats) : (n.eventCats || o.eventCats),
       settings: n.settings || o.settings
     };
   }
@@ -2369,7 +2726,416 @@
   // Çevrimiçi defterin adresi (bilgisayardaki dosyada "çevrimiçi Not Defterim" bağlantısı olarak görünür)
   const ONLINE_URL = 'https://ayca-ayliz.github.io/not-defterim/';
 
-  function renderAll() { applySettings(); renderHeader(); renderTasks(); renderCats(); renderSide(); }
+  /* ---------- Günlük rutin ----------
+     Alışkanlık listesi bütün günlerde ortaktır (state.habits = [{ id, text }]) ve her gün kendiliğinden açıktır.
+     Hangisinin o gün yapıldığı günün kaydında durur: day.habitsDone = { id: true/false }. */
+  const habits = () => (state.habits = Array.isArray(state.habits) ? state.habits : []);
+  const SWITCH_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function renderHabits(focusId) {
+    const list = $('habitList');
+    list.textContent = '';
+    const H = habits(), done = day().habitsDone;
+    $('habitHint').hidden = H.length > 0;
+    let toFocus = null;
+    for (const h of H) {
+      const li = el('li', { className: 'habit' + (done[h.id] ? ' on' : '') });
+      li.dataset.id = h.id;
+
+      const grip = el('button', { type: 'button', className: 'grip', textContent: '⠿', title: 'Tutup sürükleyerek sırala (veya ↑ ↓ tuşları)' });
+      grip.setAttribute('aria-label', `${h.text || 'Alışkanlık'}: sırasını değiştir`);
+      grip.addEventListener('pointerdown', e => startHabitDrag(e, li));
+      grip.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const i = H.indexOf(h), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+        if (j < 0 || j >= H.length) return;
+        H.splice(i, 1); H.splice(j, 0, h);
+        renderHabits(); save();
+        const again = list.querySelector(`.habit[data-id="${h.id}"] .grip`);
+        if (again) again.focus();
+      });
+
+      const text = el('div', { className: 'text editable', textContent: h.text || '', spellcheck: false });
+      text.setAttribute('contenteditable', 'plaintext-only');
+      text.setAttribute('role', 'textbox');
+      text.setAttribute('aria-label', 'Alışkanlık');
+      text.dataset.ph = 'Alışkanlık yaz… (ör. 20 dk yürüyüş)';
+      text.addEventListener('input', () => {
+        if (!text.textContent.trim()) text.textContent = '';
+        h.text = text.textContent; updateHabitProg(); save();
+      });
+      text.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); addHabit(h.id); }
+        if (e.key === 'Backspace' && !text.textContent) { e.preventDefault(); removeHabit(h, true); }
+      });
+      if (h.id === focusId) toFocus = text;
+
+      // kaydırmalı düğme: bugün yapıldı / yapılmadı
+      const sw = el('button', { type: 'button', className: 'hswitch', innerHTML: SWITCH_SVG, title: 'Bu gün yapıldı mı?' });
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(!!done[h.id]));
+      sw.setAttribute('aria-label', `${h.text || 'Alışkanlık'} tamamlandı`);
+      sw.addEventListener('click', () => {
+        const d = day().habitsDone;
+        d[h.id] = !d[h.id];   // false olarak sakla: başka cihazla birleşince "yapılmadı" kaybolmasın
+        sw.setAttribute('aria-checked', String(d[h.id]));
+        li.classList.toggle('on', d[h.id]);
+        updateHabitProg(); save();
+      });
+
+      const del = el('button', { className: 'round del del-list', textContent: '✕', title: 'Alışkanlığı sil (bütün günlerden kalkar)' });
+      del.setAttribute('aria-label', 'Alışkanlığı sil');
+      let t = null;
+      del.addEventListener('click', () => {
+        if ((h.text || '').trim() && !del.classList.contains('confirm')) {
+          del.classList.add('confirm'); del.textContent = 'silinsin mi?';
+          t = setTimeout(() => { del.classList.remove('confirm'); del.textContent = '✕'; }, 4000);
+          return;
+        }
+        clearTimeout(t);
+        removeHabit(h);
+      });
+      li.append(grip, text, sw, del);
+      list.append(li);
+    }
+    updateHabitProg();
+    if (toFocus) {
+      toFocus.focus();
+      const r = document.createRange(); r.selectNodeContents(toFocus); r.collapse(false);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+  }
+  // en alttaki çubuk: "3/10 görev tamamlandı" (yazısı boş olan satırlar sayılmaz)
+  function updateHabitProg() {
+    const real = habits().filter(h => (h.text || '').trim());
+    const done = day().habitsDone;
+    const n = real.filter(h => done[h.id]).length, total = real.length;
+    $('habitProg').hidden = !total;
+    $('habitBar').style.width = total ? (n / total * 100) + '%' : '0';
+    $('habitTxt').textContent = `${n}/${total} görev tamamlandı` + (total && n === total ? ' ✓' : '');
+  }
+  function addHabit(afterId) {
+    const H = habits(), h = { id: uid(), text: '' };
+    const i = afterId ? H.findIndex(x => x.id === afterId) : -1;
+    if (i >= 0) H.splice(i + 1, 0, h); else H.push(h);
+    renderHabits(h.id); save();
+  }
+  function removeHabit(h, focusPrev) {
+    const H = habits(), i = H.indexOf(h);
+    if (i < 0) return;
+    H.splice(i, 1);
+    renderHabits(focusPrev && H[i - 1] ? H[i - 1].id : null); save();
+  }
+  $('addHabit').addEventListener('click', () => addHabit());
+  // tutup sürükleyerek sıralama (kategorilerdeki gibi)
+  function startHabitDrag(e, li) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const list = $('habitList'), grip = e.currentTarget;
+    try { grip.setPointerCapture(e.pointerId); } catch (err) { /* önemli değil */ }
+    li.classList.add('dragging');
+    document.body.classList.add('drag-on');
+    const rows = () => [...list.children];
+    const move = ev => {
+      const others = rows().filter(x => x !== li);
+      const before = others.find(o => { const r = o.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if (before) { if (li.nextElementSibling !== before) list.insertBefore(li, before); }
+      else if (others.length) { const last = others[others.length - 1]; if (last.nextElementSibling !== li) last.after(li); }
+      if (ev.clientY < 50) scrollBy(0, -14); else if (ev.clientY > innerHeight - 50) scrollBy(0, 14);
+    };
+    const end = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+      li.classList.remove('dragging');
+      document.body.classList.remove('drag-on');
+      const byId = new Map(habits().map(x => [x.id, x]));
+      const next = rows().map(x => byId.get(x.dataset.id)).filter(Boolean);
+      const changed = next.length === habits().length && next.some((x, i) => x !== habits()[i]);
+      if (changed) state.habits = next;
+      renderHabits();
+      if (changed) save();
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+  }
+
+  /* ---------- Yaklaşanlar: ileri tarihli etkinlikler ve kalan gün ---------- */
+  function renderUpcoming() {
+    const today = toKey(new Date()), items = [];
+    for (const [k, d] of Object.entries(state.days)) {
+      if (k < today || k === cur) continue;   // açık olan günün etkinlikleri zaten listede
+      for (const ev of d.events || []) if ((ev.name || '').trim()) items.push({ k, ev });
+    }
+    items.sort((a, b) => a.k.localeCompare(b.k) || (!!b.ev.allDay - !!a.ev.allDay) || (a.ev.time || '99').localeCompare(b.ev.time || '99'));
+    const list = $('upList');
+    list.textContent = '';
+    $('upcoming').hidden = !items.length;
+    for (const { k, ev } of items.slice(0, 8)) {
+      const dot = el('span', { className: 'dot-c' });
+      dot.style.background = evColor(ev);
+      const c = evCat(ev.cat);
+      const nm = el('span', { className: 'up-name', textContent: ev.name.trim() });
+      nm.append(el('small', { textContent: `${shortDay(k)} · ${evTimeText(ev)}` + (c ? ` · ${c.name}` : '') }));
+      const b = el('button', { type: 'button', title: 'O güne git' }, [dot, nm, leftBadge(daysLeft(k))]);
+      b.addEventListener('click', () => { go(k); showEventRow(ev.id); });
+      list.append(el('li', { className: 'up-item' }, [b]));
+    }
+    if (items.length > 8) list.append(el('li', { className: 'up-more', textContent: `+${items.length - 8} etkinlik daha` }));
+   
+  }
+
+  /* ---------- Haftalık takvim ----------
+     Açık olan günün haftası (pazartesiden pazara), 06:00–24:00 arası yarım saatlik satırlar.
+     Etkinlikler kendi günlerinden okunur: listeye eklenen her etkinlik burada da görünür. */
+  const CAL_START = 6 * 60, CAL_END = 24 * 60, SLOT = 28, PXM = SLOT / 30, CAL_H = (CAL_END - CAL_START) * PXM;
+  const weekStart = k => shift(k, -((fromKey(k).getDay() + 6) % 7));
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  var calWeek = null, calTimer = null;
+  function scheduleCal() {
+    clearTimeout(calTimer);
+    calTimer = setTimeout(() => { renderCalendar(); renderUpcoming(); }, 250);
+  }
+  // dakika olarak [başlangıç, bitiş]; bitişi olmayan yarım saat sayılır
+  function evRange(ev) {
+    const s = toMin(ev.time);
+    let e = toMin(ev.end);
+    if (e == null || e === s) e = s + 30;
+    else if (e < s) e = CAL_END;   // gece yarısını geçiyor: günün sonuna kadar
+    return [s, e];
+  }
+  // çakışan etkinlikleri yan yana sütunlara böl
+  function layoutDay(evs) {
+    const items = evs.map(ev => {
+      const [s, e] = evRange(ev);
+      let top = Math.max(s, CAL_START), bot = Math.min(e, CAL_END);
+      if (bot <= top) { top = CAL_START; bot = CAL_START + 30; }   // 06:00'dan önce biten: en üstte göster
+      bot = Math.max(bot, top + 30);
+      return { ev, top, bot, col: 0, n: 1 };
+    }).sort((a, b) => a.top - b.top || b.bot - a.bot);
+    let cluster = [], cols = [], maxBot = -1;
+    const flush = () => { for (const it of cluster) it.n = cols.length; cluster = []; cols = []; };
+    for (const it of items) {
+      if (it.top >= maxBot) { flush(); maxBot = -1; }
+      let c = cols.findIndex(b => b <= it.top);
+      if (c < 0) { c = cols.length; cols.push(it.bot); } else cols[c] = it.bot;
+      it.col = c; cluster.push(it); maxBot = Math.max(maxBot, it.bot);
+    }
+    flush();
+    return items;
+  }
+  function renderLegend() {
+    const box = $('calLegend');
+    box.textContent = '';
+    for (const c of evCats()) {
+      const dot = el('span', { className: 'dot-c' });
+      dot.style.background = c.color;
+      const b = el('button', { type: 'button', title: 'Kategorileri ve renkleri düzenle' }, [dot, c.name || 'İsimsiz']);
+      b.addEventListener('click', () => openSettings('evCatBox'));
+      box.append(b);
+    }
+  }
+  function renderCalendar() {
+    const grid = $('calGrid');
+    const ws = weekStart(cur), today = toKey(new Date());
+    const days = [...Array(7)].map((_, i) => shift(ws, i));
+    const a = fromKey(ws), b = fromKey(days[6]);
+    $('calTitle').textContent = a.getMonth() === b.getMonth()
+      ? `${a.getDate()} – ${b.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+      : `${a.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} – ${b.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    renderLegend();
+    grid.textContent = '';
+    grid.append(el('div', { className: 'cal-corner' }));
+    // üstte günler: adı ve tarihi (11/12)
+    for (const k of days) {
+      const d = fromKey(k);
+      const btn = el('button', { type: 'button', className: 'cal-dhb' + (k === today ? ' today' : '') + (k === cur ? ' cur' : ''), title: longDate(k) + ' (bu güne git)' }, [
+        el('span', { className: 'wd', textContent: d.toLocaleDateString('tr-TR', { weekday: 'short' }) }),
+        el('span', { className: 'dt', textContent: `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}` })
+      ]);
+      btn.addEventListener('click', () => go(k));
+      grid.append(el('div', { className: 'cal-dh' }, [btn]));
+    }
+    // solda saatler (yarım saat aralıklarla)
+    const axis = el('div', { className: 'cal-axis' });
+    axis.style.height = CAL_H + 'px';
+    for (let m = CAL_START; m <= CAL_END; m += 30) {
+      const t = el('span', { className: 'cal-tm' + (m % 60 ? ' half' : ''), textContent: m === CAL_END ? '24:00' : fromMin(m) });
+      t.style.top = (m - CAL_START) * PXM + 'px';
+      axis.append(t);
+    }
+    grid.append(axis);
+    const showNow = days.includes(today);
+    for (const k of days) {
+      const col = el('div', { className: 'cal-col' + (k === cur ? ' cur-day' : '') });
+      col.style.height = CAL_H + 'px';
+      const evs = ((state.days[k] || {}).events || []).filter(ev => (ev.name || '').trim() || ev.time || ev.allDay);
+      // tüm gün (ve saati olmayan) etkinlikler: diğerlerinin hemen yanında ince şeritler
+      const strips = evs.filter(ev => ev.allDay || toMin(ev.time) == null);
+      const timed = evs.filter(ev => !ev.allDay && toMin(ev.time) != null);
+      strips.forEach((ev, i) => {
+        const st = el('button', { type: 'button', className: 'cal-strip' + (ev.allDay ? '' : ' notime'), title: `${ev.name || 'Adsız'} · ${evTimeText(ev)}` },
+          [el('span', { textContent: ev.name || 'adsız' })]);
+        st.style.right = (2 + i * 18) + 'px';
+        st.style.background = evColor(ev);
+        st.addEventListener('click', e => { e.stopPropagation(); openEvPop(e, k, ev); });
+        col.append(st);
+      });
+      const area = el('div', { className: 'cal-area' });
+      area.style.right = (strips.length * 18 + 3) + 'px';
+      for (const it of layoutDay(timed)) {
+        const { ev } = it, h = (it.bot - it.top) * PXM;
+        const box = el('button', { type: 'button', className: 'cal-ev' + (h < 40 ? ' short' : ''), title: `${ev.name || 'Adsız'} · ${evTimeText(ev)}` }, [
+          el('b', { textContent: ev.name || 'adsız' }), el('small', { textContent: evTimeText(ev) })
+        ]);
+        box.style.top = ((it.top - CAL_START) * PXM + 1) + 'px';
+        box.style.height = (h - 2) + 'px';
+        box.style.left = `calc(${it.col / it.n * 100}% + 1px)`;
+        box.style.width = `calc(${100 / it.n}% - 2px)`;
+        box.style.background = evColor(ev);
+        box.addEventListener('click', e => { e.stopPropagation(); openEvPop(e, k, ev); });
+        area.append(box);
+      }
+      col.append(area);
+      if (showNow) col.append(el('div', { className: 'cal-now' + (k === today ? ' is-today' : '') }));
+      col.addEventListener('click', e => openSlotPop(e, k, col));
+      grid.append(col);
+    }
+    if (showNow) axis.append(el('span', { className: 'cal-nowpill' }));
+    updateNow();
+    if (calWeek !== ws) {   // hafta değişince: şu anki saate (başka haftada sabah 08:00'e) kaydır
+      calWeek = ws;
+      const target = showNow ? Math.min(Math.max(nowMin(), CAL_START), CAL_END) : 8 * 60;
+      const sc = $('calScroll');
+      sc.scrollTop = Math.max(0, (target - CAL_START) * PXM - 120);
+      // dar ekranda (telefon) açık olan gün görünsün
+      const head = grid.querySelector('.cal-dhb.cur');
+      if (head && sc.scrollWidth > sc.clientWidth) {
+        const h = head.parentElement;
+        sc.scrollLeft = Math.max(0, h.offsetLeft - 54 - (sc.clientWidth - 54 - h.offsetWidth) / 2);
+      }
+    }
+  }
+  // şu anki saat: kesikli çizgi ve soldaki çizelgede kırmızı etiket
+  function updateNow() {
+    const m = nowMin(), y = (m - CAL_START) * PXM, vis = m >= CAL_START && m < CAL_END;
+    for (const n of document.querySelectorAll('.cal-now')) { n.hidden = !vis; n.style.top = y + 'px'; }
+    const p = document.querySelector('.cal-nowpill');
+    if (p) { p.hidden = !vis; p.style.top = y + 'px'; p.textContent = fromMin(m); }
+  }
+  $('calPrev').addEventListener('click', () => go(shift(cur, -7)));
+  $('calNext').addEventListener('click', () => go(shift(cur, 7)));
+  $('calToday').addEventListener('click', () => go(toKey(new Date())));
+
+  // takvimdeki küçük bilgi kutusu
+  const calPop = el('div', { className: 'menu cal-pop', id: 'calPop' });
+  calPop.setAttribute('role', 'dialog');
+  calPop.hidden = true;
+  document.body.append(calPop);
+  function placePop(e) {
+    calPop.hidden = false;
+    const w = calPop.offsetWidth, h = calPop.offsetHeight;
+    const left = Math.max(8, Math.min(e.clientX - w / 2, document.documentElement.clientWidth - w - 8));
+    const top = (e.clientY + 12 + h > innerHeight && e.clientY - h - 12 > 0) ? e.clientY - h - 12 : e.clientY + 12;
+    calPop.style.left = (left + scrollX) + 'px';
+    calPop.style.top = (top + scrollY) + 'px';
+  }
+  function closeCalPop() { calPop.hidden = true; }
+  function openEvPop(e, k, ev) {
+    calPop.textContent = '';
+    const c = evCat(ev.cat), n = daysLeft(k);
+    const dot = el('span', { className: 'dot-c' });
+    dot.style.background = evColor(ev);
+    calPop.append(
+      el('div', { className: 'pt', textContent: (ev.name || '').trim() || 'Adsız etkinlik' }),
+      el('div', { className: 'pl', textContent: `${longDate(k)} · ${evTimeText(ev)}` }),
+      el('div', { className: 'pl' }, [dot, c ? c.name : 'kategori yok', n >= 0 ? leftBadge(n) : '· geçti'])
+    );
+    const goB = el('button', { type: 'button', textContent: k === cur ? 'listede göster' : 'o güne git' });
+    goB.addEventListener('click', () => { closeCalPop(); if (k !== cur) go(k); showEventRow(ev.id); });
+    const x = el('button', { type: 'button', textContent: 'kapat' });
+    x.addEventListener('click', closeCalPop);
+    calPop.append(el('div', { className: 'pa' }, [goB, x]));
+    placePop(e);
+    goB.focus();
+  }
+  // boş bir saate tıklayınca: oraya etkinlik ekle
+  function openSlotPop(e, k, col) {
+    const r = col.getBoundingClientRect();
+    const m = CAL_START + Math.floor((e.clientY - r.top) / SLOT) * 30;
+    if (m < CAL_START || m >= CAL_END) return;
+    const t = fromMin(m);
+    calPop.textContent = '';
+    const add = el('button', { type: 'button', textContent: '+ etkinlik ekle' });
+    add.addEventListener('click', () => addEventAt(k, t));
+    const x = el('button', { type: 'button', textContent: 'vazgeç' });
+    x.addEventListener('click', closeCalPop);
+    calPop.append(el('div', { className: 'pl', textContent: `${longDate(k)} · ${t}` }), el('div', { className: 'pa' }, [add, x]));
+    placePop(e);
+    add.focus();
+  }
+  function addEventAt(k, time) {
+    closeCalPop();
+    if (k !== cur) go(k);
+    const d = day(), s = toMin(time);
+    const ev = { id: uid(), time, end: s + 60 < CAL_END ? fromMin(s + 60) : '', name: '', cat: '', allDay: false };
+    d.events.push(ev);
+    renderEvents(ev.id, 'name');
+    save();
+    showEventRow(ev.id);
+  }
+  document.addEventListener('pointerdown', e => { if (!calPop.hidden && !calPop.contains(e.target)) closeCalPop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !calPop.hidden) closeCalPop(); });
+  $('calScroll').addEventListener('scroll', closeCalPop);
+  window.addEventListener('resize', closeCalPop);
+
+  /* ---------- Gün değişimi: gece yarısı geçince bugünün sayfası açılır, kalan günler azalır ---------- */
+  let lastToday = toKey(new Date());
+  function isTyping() {
+    const a = document.activeElement;
+    return !!(a && a !== document.body && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'));
+  }
+  function dayTick() {
+    const t = toKey(new Date());
+    if (t !== lastToday && !isTyping()) {   // yazarken sayfa değişmesin; yazma bitince bir sonraki kontrolde
+      const was = lastToday;
+      lastToday = t;
+      if (cur === was) go(t); else renderAll();
+    }
+    updateNow();
+  }
+  setInterval(dayTick, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) dayTick(); });
+
+  /* ---------- Menü: sayfalar ----------
+     Hangi sayfanın açık olduğu bu cihazda hatırlanır; adres çubuğunda da görünür (#takvim gibi değil, #calendar). */
+  const VIEWS = ['tasks', 'calendar', 'notes', 'habits', 'shopping', 'money'];
+  const VIEW_KEY = 'notdefterim.view';
+  let view = (() => {
+    const h = location.hash.slice(1);
+    if (VIEWS.includes(h)) return h;
+    try { const v = localStorage.getItem(VIEW_KEY); if (VIEWS.includes(v)) return v; } catch (e) { /* yoksa görevler */ }
+    return 'tasks';
+  })();
+  function showView(v) {
+    if (!VIEWS.includes(v)) v = 'tasks';
+    view = v;
+    for (const sec of document.querySelectorAll('.view')) sec.classList.toggle('active', sec.dataset.view === v);
+    for (const t of document.querySelectorAll('.tab[data-view]')) {
+      if (t.dataset.view === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    }
+    try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* önemli değil */ }
+    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+    closeCalPop(); closeTimePick(); closeDayMenu(); closeMoveMenu();
+    if (v === 'calendar') { calWeek = null; renderCalendar(); }   // görünür olunca şu anki saate kaydır
+  }
+  for (const t of document.querySelectorAll('.tab[data-view]')) {
+    t.addEventListener('click', () => { showView(t.dataset.view); scrollTo(0, 0); });
+  }
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+  function renderAll() { applySettings(); renderHeader(); renderTasks(); renderCats(); renderHabits(); renderUpcoming(); renderSide(); renderCalendar(); }
   /* ---------- Uygulama olarak yükleme (PWA) ----------
      sw.js sayfayı ve Firebase kodunu telefona kaydeder: internet yokken de açılır.
      Tarayıcı "yüklenebilir" derse alttaki satırda "Uygulama olarak yükle" düğmesi çıkar. */
@@ -2393,6 +3159,7 @@
   window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
 
   renderAll();
+  showView(view);
   startCloud();
 })();
 </script>

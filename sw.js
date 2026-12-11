@@ -5,7 +5,7 @@
 //
 // Yeni bir sürüm yayınlarken CACHE adındaki sayıyı bir artır (v1 → v2);
 // böylece eski kayıt silinir ve herkes yeni dosyaları alır.
-const CACHE = 'not-defterim-v1';
+const CACHE = 'not-defterim-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const SDK_FILES = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => SDK + f);
