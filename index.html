@@ -610,7 +610,7 @@
   .left-badge.soon { background: var(--red); color: #fff; }
 
   /* ---------- Etkinlik satırı: başlangıç/bitiş, tüm gün, kategori ---------- */
-  .ev { grid-template-areas: "clk name del" "clk opts ."; row-gap: 4px; border-radius: 8px; transition: background .4s; }
+  .ev { grid-template-areas: "clk name del" "clk opts ." "clk loc ." "clk desc ."; row-gap: 4px; padding-bottom: 10px; border-bottom: 1.5px dotted #c9c7a6; border-radius: 8px; transition: background .4s; }
   .ev.flash { background: color-mix(in srgb, var(--hl) 70%, transparent); }
   .ev .clocks { grid-area: clk; display: flex; flex-direction: column; gap: 4px; align-self: start; }
   .ev .name { grid-area: name; }
@@ -627,9 +627,117 @@
   .mini-pill[aria-pressed="true"] { border-style: solid; background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .ev-cat { max-width: 150px; font-size: 14px; }
 
-  /* ---------- Haftalık takvim (3. sütun) ---------- */
-  .cal-head { display: flex; align-items: center; gap: 6px; border-bottom: 3px solid var(--ink); padding-bottom: 6px; min-height: 42px; }
-  .cal-head h2 { flex: 1; text-align: center; font-size: 20px; }
+  /* ---------- Etkinlik: tarih, konum, açıklama, tekrar ---------- */
+  .date-chip { font-size: 13px; padding: 0 8px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fffbe0; white-space: nowrap; }
+  .date-chip:hover { background: var(--hl); }
+  .ev.weekly .date-chip { border-color: var(--purple); color: var(--purple); }
+  .rep-note { font-size: 13px; color: var(--purple); }
+  .ev-loc { grid-area: loc; display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .ev-loc .pin { font-size: 13px; }
+  .ev-loc .tx, .ev-desc {
+    flex: 1; min-width: 0; min-height: 24px; padding: 0 6px; font-size: 15px; color: var(--ink-soft);
+    border-bottom: 1.5px dotted color-mix(in srgb, var(--ink) 35%, transparent); overflow-wrap: anywhere;
+  }
+  .ev-desc { grid-area: desc; white-space: pre-wrap; }
+
+  /* ---------- Yaklaşanlar: günlere göre gruplu ---------- */
+  .up-day { padding: 6px 0 8px; border-bottom: 1.5px dotted #c9c7a6; }
+  .up-day:last-child { border-bottom: 0; }
+  .up-date { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; margin-bottom: 2px; }
+  .up-ev button {
+    width: 100%; display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 8px; align-items: start;
+    text-align: left; padding: 4px; border-radius: 8px;
+  }
+  .up-ev button:hover { background: var(--hl); }
+  .up-ev .dot-c { margin-top: 6px; }
+  .up-txt b { display: block; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+  .up-meta { display: block; font-size: 13px; color: var(--ink-soft); font-family: "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; }
+
+  /* ---------- Görünüm seçici ---------- */
+  .seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; font-family: "Segoe UI", Arial, sans-serif; }
+  .seg button { padding: 2px 10px; font-size: 14px; font-weight: 700; }
+  .seg button + button { border-left: 1.5px solid var(--ink); }
+  .seg button:hover { background: var(--hl); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  /* ---------- Aylık görünüm ---------- */
+  .cal-grid.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .mhead {
+    position: sticky; top: 0; z-index: 2; padding: 6px 0; text-align: center;
+    font: 700 12px "Segoe UI", Arial, sans-serif; text-transform: uppercase; color: var(--ink-soft);
+    background: color-mix(in srgb, var(--paper) 65%, #fff); border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .mcell {
+    min-height: 104px; min-width: 0; padding: 3px; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
+    border-right: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .mcell:hover { background: color-mix(in srgb, var(--hl) 25%, transparent); }
+  .mcell.out { opacity: .45; }
+  .mcell.cur { background: color-mix(in srgb, var(--hl) 30%, transparent); }
+  .mnum { align-self: flex-start; padding: 0 6px; border-radius: 10px; font: 700 13px "Segoe UI", Arial, sans-serif; }
+  .mcell.today .mnum { background: var(--ink); color: var(--paper); }
+  .mchip {
+    display: block; width: 100%; padding: 1px 5px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .18);
+    text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font: 11.5px/1.3 "Segoe UI", Arial, sans-serif; color: #1b1b1b;
+  }
+  .mmore { padding-left: 4px; font: 11px "Segoe UI", Arial, sans-serif; color: var(--ink-soft); }
+
+  /* ---------- Yıllık görünüm ---------- */
+  .cal-grid.year { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; padding: 12px; }
+  .yname { font: 700 15px "Segoe UI", Arial, sans-serif; padding: 1px 6px; border-radius: 8px; text-transform: capitalize; }
+  .yname:hover { background: var(--hl); }
+  .ygrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; margin-top: 4px; text-align: center; font: 12px "Segoe UI", Arial, sans-serif; }
+  .ywd { font-size: 10px; color: var(--ink-soft); padding-bottom: 2px; }
+  .yday { position: relative; padding: 3px 0 5px; border-radius: 6px; }
+  .yday:hover { background: var(--hl); }
+  .yday.has { font-weight: 700; }
+  .yday.today { background: var(--ink); color: var(--paper); }
+  .yday.cur { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .yday .dots { position: absolute; left: 0; right: 0; bottom: 1px; display: flex; justify-content: center; gap: 1px; }
+  .yday .dots i { width: 4px; height: 4px; border-radius: 50%; }
+
+  /* ---------- Sürükle-bırak ---------- */
+  .cal-ev, .cal-strip, .mchip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+  .cal-ev small.loc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lift { box-shadow: 0 0 0 3px var(--blue) !important; }
+  .drag-src { opacity: .35; }
+  .drag-ghost { position: fixed !important; z-index: 40; pointer-events: none; opacity: .92; box-shadow: 0 10px 24px rgba(0, 0, 0, .28); cursor: grabbing; overflow: visible !important; }
+  .drag-tip {
+    position: absolute; left: 0; top: -22px; padding: 1px 7px; border-radius: 6px; white-space: nowrap;
+    background: var(--ink); color: var(--paper); font: 700 11px "Segoe UI", Arial, sans-serif; writing-mode: horizontal-tb;
+  }
+  .cal-col.drop, .mcell.drop { background-color: color-mix(in srgb, var(--blue) 14%, transparent); }
+
+  /* ---------- Tarih seçici ve soru kutusu ---------- */
+  .date-pick { position: absolute; z-index: 26; width: min(290px, calc(100vw - 16px)); right: auto; top: 0; }
+  .date-pick .menu-title { font-size: 14px; color: var(--ink-soft); padding: 2px 6px; font-family: "Segoe UI", Arial, sans-serif; }
+  .dp-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; font-weight: 700; text-transform: capitalize; }
+  .date-pick .dp-head button { font-size: 22px; padding: 0 10px; justify-content: center; }
+  .dp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 2px 4px 6px; }
+  .dp-wd { text-align: center; font: 11px "Segoe UI", Arial, sans-serif; color: var(--ink-soft); }
+  .date-pick .dp-grid button { justify-content: center; padding: 5px 0; font: 14px "Segoe UI", Arial, sans-serif; border-radius: 6px; }
+  .date-pick .dp-grid button.out { color: #b8b69c; }
+  .date-pick .dp-grid button.today { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .date-pick .dp-grid button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .dp-foot { flex-wrap: wrap; gap: 2px; }
+  .cal-pop .pa.col { flex-direction: column; align-items: stretch; }
+  .cal-pop .pa.col button { text-align: left; }
+  .cal-pop .pl.ask { color: var(--ink); font-size: 16px; padding-top: 4px; }
+  .cal-pop .pdesc { white-space: pre-wrap; color: var(--ink); }
+  .cal-pop .pa button.danger { color: var(--red); }
+  @media (max-width: 760px) {
+    .mcell { min-height: 74px; padding: 2px 1px; }
+    .mchip { font-size: 10px; padding: 0 3px; }
+    .mchip .mt { display: none; }   /* dar ekranda saat yerine ad görünsün */
+    .cal-grid.year { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 8px; }
+    .seg button { padding: 2px 7px; font-size: 13px; }
+  }
+
+  /* ---------- Takvim ---------- */
+  .cal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-bottom: 3px solid var(--ink); padding-bottom: 6px; min-height: 42px; }
+  .cal-head h2 { flex: 1 1 auto; text-align: center; font-size: 20px; }
   .cal-legend { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 8px 0; font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; }
   .cal-legend button { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); border-radius: 8px; padding: 1px 5px; }
   .cal-legend button:hover { background: var(--hl); color: var(--ink); }
@@ -638,7 +746,7 @@
     border: 2px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 14px;
     background: color-mix(in srgb, var(--paper) 65%, #fff);
   }
-  .cal-grid { display: grid; grid-template-columns: 54px repeat(7, minmax(78px, 1fr)); min-width: 600px; }
+  .cal-grid.week { display: grid; grid-template-columns: 54px repeat(7, minmax(78px, 1fr)); min-width: 600px; }
   .cal-corner, .cal-dh {
     position: sticky; top: 0; z-index: 4; padding: 5px 3px;
     background: color-mix(in srgb, var(--paper) 65%, #fff);
@@ -909,12 +1017,17 @@
   </section>
 
   <section class="view view-cal" data-view="calendar" aria-label="Takvim ve etkinlikler">
-    <section class="cal" aria-label="Haftalık takvim">
+    <section class="cal" aria-label="Takvim">
       <div class="cal-head">
         <button class="nav" id="calPrev" aria-label="Önceki hafta" title="Önceki hafta">‹</button>
         <h2 id="calTitle"></h2>
         <button class="nav" id="calNext" aria-label="Sonraki hafta" title="Sonraki hafta">›</button>
-        <button class="pill" id="calToday" title="Bugünün haftasına dön">bugün</button>
+        <button class="pill" id="calToday" title="Bugüne dön">bugün</button>
+        <div class="seg" id="calMode" role="group" aria-label="Takvim görünümü">
+          <button type="button" data-mode="week">Haftalık</button>
+          <button type="button" data-mode="month">Aylık</button>
+          <button type="button" data-mode="year">Yıllık</button>
+        </div>
       </div>
       <div class="cal-legend" id="calLegend"></div>
       <div class="cal-scroll" id="calScroll">
@@ -931,7 +1044,7 @@
         </div>
       </div>
       <ul id="eventList"></ul>
-      <p class="hint" id="eventHint">Bu güne etkinlik eklemek için + düğmesine ya da takvimde boş bir saate tıkla.</p>
+      <p class="hint" id="eventHint">Etkinlik eklemek için + düğmesine (önce tarih, sonra saat sorulur) ya da haftalık takvimde boş bir saate tıkla.</p>
      </section>
      <section class="side-sec upcoming card" id="upcoming" aria-label="Yaklaşan etkinlikler" hidden>
       <div class="sec-head"><h2>Yaklaşanlar</h2></div>
@@ -1170,7 +1283,7 @@
   pick.addEventListener('change', () => { if (pick.value) go(pick.value); });
   $('prevDay').addEventListener('click', () => go(shift(cur, -1)));
   $('nextDay').addEventListener('click', () => go(shift(cur, 1)));
-  function go(k) { writeNow(); cur = k; hideCarryMsg(); closeDayMenu(); closeCalPop(); renderAll(); }
+  function go(k) { writeNow(); cur = k; hideCarryMsg(); closeDayMenu(); closeCalPop(); closeDatePick(); renderAll(); }
 
   function renderHeader() {
     const d = fromKey(cur);
@@ -1726,9 +1839,78 @@
   const leftText = n => n === 0 ? 'bugün' : n === 1 ? 'yarın' : `${n} gün kaldı`;
   const leftBadge = n => el('span', { className: 'left-badge' + (n <= 3 ? ' soon' : ''), textContent: leftText(n) });
 
-  function sortEvents() {
-    // önce tüm gün sürenler, sonra saate göre; saati boş olanlar en sonda
-    day().events.sort((a, b) => (!!b.allDay - !!a.allDay) || (a.time || '99:99').localeCompare(b.time || '99:99'));
+  /* ---------- Etkinlik kayıtları ----------
+     Her etkinlik kendi gününün kaydında durur (state.days[gün].events).
+     Her hafta tekrar eden etkinlik tek bir kayıttır: ilk gününde durur (repeat: 'weekly') ve sonraki
+     haftalarda kopyalanmadan gösterilir. skip: o hafta gösterilmeyen günler, until: (isteğe bağlı) son gün. */
+  const WEEKDAY = k => fromKey(k).toLocaleDateString('tr-TR', { weekday: 'long' });
+  const diffDays = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
+  const isWeekly = ev => !!ev && ev.repeat === 'weekly';
+  function dayAt(k) {
+    const d = state.days[k] || (state.days[k] = blank());
+    d.events = Array.isArray(d.events) ? d.events : [];
+    return d;
+  }
+  // bütün tekrar eden etkinlikler: [{ ev, k (kaydın durduğu gün) }]
+  function repeaters() {
+    const out = [];
+    for (const [k, d] of Object.entries(state.days)) for (const ev of d.events || []) if (isWeekly(ev)) out.push({ ev, k });
+    return out;
+  }
+  const occursOn = (ev, src, k) => k >= src && diffDays(src, k) % 7 === 0 &&
+    !(ev.until && k > ev.until) && !(ev.skip || []).includes(k);
+  // bir günde görünen etkinlikler: [{ ev, src (kaydın durduğu gün), k (gösterildiği gün) }]
+  function eventsOn(k, reps = repeaters()) {
+    const out = [];
+    for (const ev of (state.days[k] || {}).events || []) if (!isWeekly(ev)) out.push({ ev, src: k, k });
+    for (const r of reps) if (occursOn(r.ev, r.k, k)) out.push({ ev: r.ev, src: r.k, k });
+    return out.sort((a, b) => (!!b.ev.allDay - !!a.ev.allDay) || (a.ev.time || '99:99').localeCompare(b.ev.time || '99:99'));
+  }
+  // kaydı başka bir güne taşı
+  function relocate(ev, from, to) {
+    if (from === to) return;
+    const fd = state.days[from];
+    if (fd) fd.events = (fd.events || []).filter(x => x !== ev);
+    dayAt(to).events.push(ev);
+  }
+  function removeRecord(ev, src) {
+    const d = state.days[src];
+    if (d) d.events = (d.events || []).filter(x => x !== ev);
+  }
+  // tekrar eden etkinliğin tek bir haftasını ayır: o hafta atlanır, yerine tek seferlik bir kopya açılır
+  function detach(ev, k) {
+    ev.skip = [...new Set([...(ev.skip || []), k])];
+    const copy = Object.assign({}, ev, { id: uid(), repeat: '', skip: [], until: '' });
+    dayAt(k).events.push(copy);
+    return copy;
+  }
+  // bütün tekrarları birlikte kaydır
+  function moveSeries(ev, src, delta) {
+    if (!delta) return;
+    relocate(ev, src, shift(src, delta));
+    ev.skip = (ev.skip || []).map(s => shift(s, delta));
+  }
+  function eventsChanged() { refreshEvViews(); save(); }
+  // tekrar eden etkinlikte "yalnızca bu mu, hepsi mi?" sorusu (takvimdeki küçük kutuda)
+  function askScope(at, question, onOne, onAll) {
+    calPop.textContent = '';
+    const one = el('button', { type: 'button', textContent: 'Yalnızca bu etkinlik' });
+    const all = el('button', { type: 'button', textContent: 'Tüm etkinlikler' });
+    const no = el('button', { type: 'button', textContent: 'vazgeç' });
+    one.addEventListener('click', () => { closeCalPop(); onOne(); });
+    all.addEventListener('click', () => { closeCalPop(); onAll(); });
+    no.addEventListener('click', closeCalPop);
+    calPop.append(el('div', { className: 'pl ask', textContent: question }), el('div', { className: 'pa col' }, [one, all, no]));
+    placePop(at);
+    one.focus();
+  }
+  // silme: tekrar edende sorar
+  function deleteEvent(item, at) {
+    const { ev, src, k } = item;
+    if (!isWeekly(ev)) { removeRecord(ev, src); eventsChanged(); return; }
+    askScope(at, `"${(ev.name || '').trim() || 'Adsız etkinlik'}" her hafta tekrar ediyor. Hangisi silinsin?`,
+      () => { ev.skip = [...new Set([...(ev.skip || []), k])]; eventsChanged(); },
+      () => { removeRecord(ev, src); eventsChanged(); });
   }
   // saat kutusu: f = 'time' (başlangıç) veya 'end' (bitiş)
   function clockInput(ev, f, name) {
@@ -1763,40 +1945,58 @@
     });
     return clock;
   }
+  // tek satırlık yazı alanı (ad, konum, açıklama)
+  function evText(ev, key, ph, label, cls) {
+    const n = el('div', { className: cls + ' editable', textContent: ev[key] || '', spellcheck: false });
+    n.setAttribute('contenteditable', 'plaintext-only');
+    n.setAttribute('role', 'textbox');
+    n.setAttribute('aria-label', label);
+    n.dataset.ph = ph;
+    n.addEventListener('input', () => {
+      if (!n.textContent.trim()) n.textContent = '';
+      ev[key] = n.textContent; save();
+    });
+    n.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); n.blur(); } });
+    return n;
+  }
+  // tarih kutusu: etkinliği başka bir güne taşır (tekrar edende bütün tekrarları)
+  function pickEventDate(item, anchor, title) {
+    const { ev, src } = item;
+    openDatePick(anchor, isWeekly(ev) ? src : item.k, k => {
+      if (isWeekly(ev)) moveSeries(ev, src, diffDays(src, k));
+      else relocate(ev, src, k);
+      save();
+      if (k !== cur) go(k); else refreshEvViews();
+      renderEvents(ev.id, ev.allDay || ev.time ? 'name' : 'clock');
+      showEventRow(ev.id);
+    }, title);
+  }
   let renderingEvents = false;
-  // focusId: odaklanılacak etkinlik, field: 'clock' (başlangıç), 'end' (bitiş) veya 'name' (ad)
+  // focusId: odaklanılacak etkinlik, field: 'clock' (başlangıç), 'end' (bitiş), 'name' (ad) veya 'date' (tarih seçici açılır)
   function renderEvents(focusId, field = 'clock') {
     if (renderingEvents) return;
     renderingEvents = true;
     const list = $('eventList');
     list.textContent = '';
     renderingEvents = false;
-    sortEvents();
-    const evs = day().events;
-    $('eventHint').hidden = evs.length > 0;
+    const items = eventsOn(cur);
+    $('eventHint').hidden = items.length > 0;
     const left = daysLeft(cur);
-    let toFocus = null;
-    for (const ev of evs) {
-      const li = el('li', { className: 'ev' + (ev.allDay ? ' allday' : '') });
+    let toFocus = null, toDate = null;
+    for (const item of items) {
+      const { ev, src } = item;
+      const weekly = isWeekly(ev);
+      const li = el('li', { className: 'ev' + (ev.allDay ? ' allday' : '') + (weekly ? ' weekly' : '') });
       li.dataset.id = ev.id;
 
-      const name = el('div', { className: 'name editable', textContent: ev.name || '', spellcheck: false });
-      name.setAttribute('contenteditable', 'plaintext-only');
-      name.setAttribute('role', 'textbox');
-      name.setAttribute('aria-label', 'Etkinlik adı');
-      name.dataset.ph = 'Etkinlik adı…';
-      name.addEventListener('input', () => {
-        if (!name.textContent.trim()) name.textContent = '';
-        ev.name = name.textContent; save();
-      });
-      name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
+      const name = evText(ev, 'name', 'Etkinlik adı…', 'Etkinlik adı', 'name');
       if (ev.id === focusId && field === 'name') toFocus = name;
 
       // saatler: başlangıç ve (isteğe bağlı) bitiş; tüm gün sürenlerde saat yerine "TÜM GÜN"
       const clocks = el('div', { className: 'clocks' });
       if (ev.allDay) {
         const box = el('button', { type: 'button', className: 'allday-box', textContent: 'TÜM GÜN', title: 'Saat vermek için tıkla' });
-        box.addEventListener('click', () => { ev.allDay = false; renderEvents(ev.id, 'clock'); save(); });
+        box.addEventListener('click', () => { ev.allDay = false; renderEvents(ev.id, 'clock'); eventsChanged(); });
         clocks.append(box);
       } else {
         for (const f of ['time', 'end']) {
@@ -1805,26 +2005,29 @@
           if (ev.id === focusId && field === (f === 'time' ? 'clock' : 'end')) toFocus = c;
         }
       }
-      // "930" gibi kısa yazılan saatler: satırdan çıkınca sıraya girer
+      // saati değişen etkinlik: satırdan çıkınca saat sırasına girer
       li.addEventListener('focusout', e => {
         if (renderingEvents || !li.isConnected || li.contains(e.relatedTarget)) return;
-        const before = day().events.map(x => x.id).join();
-        sortEvents();
-        if (day().events.map(x => x.id).join() !== before) {
+        const shown = [...list.children].map(x => x.dataset.id).join();
+        if (eventsOn(cur).map(x => x.ev.id).join() !== shown) {
           const next = e.relatedTarget;
           renderEvents();
           if (next && next.isConnected) next.focus();
         }
+        scheduleCal();
       });
 
-      const del = el('button', { className: 'round del', textContent: '✕', title: 'Etkinliği sil' });
+      const del = el('button', { className: 'round del', textContent: '✕', title: weekly ? 'Sil (yalnızca bu hafta mı, hepsi mi diye sorar)' : 'Etkinliği sil' });
       del.setAttribute('aria-label', 'Etkinliği sil');
-      del.addEventListener('click', () => {
-        day().events = day().events.filter(y => y.id !== ev.id);
-        renderEvents(); save();
-      });
+      del.addEventListener('click', () => deleteEvent(item, del));
 
-      // alt satır: kategori (takvimdeki renk), tüm gün düğmesi, kalan gün
+      // alt satır: tarih, kategori (takvimdeki renk), tüm gün, her hafta, kalan gün
+      const date = el('button', { type: 'button', className: 'date-chip',
+        textContent: weekly ? `↻ her ${WEEKDAY(src)}` : '📅 ' + shortDay(src),
+        title: weekly ? 'Bütün tekrarları başka bir güne taşı' : 'Tarihi değiştir' });
+      date.addEventListener('click', () => pickEventDate(item, date, weekly ? 'Tekrarlar hangi günden başlasın?' : 'Etkinlik hangi gün?'));
+      if (ev.id === focusId && field === 'date') toDate = date;
+
       const cat = el('select', { className: 'cat-sel ev-cat', title: 'Etkinlik kategorisi (takvimdeki rengi)' });
       cat.setAttribute('aria-label', 'Etkinlik kategorisi');
       cat.append(el('option', { value: '', textContent: 'kategori yok' }));
@@ -1834,15 +2037,28 @@
       if (evCat(ev.cat)) cat.style.background = evColor(ev); else cat.classList.add('empty');
       cat.addEventListener('change', () => {
         if (cat.value === '__edit') { cat.value = evCat(ev.cat) ? ev.cat : ''; openSettings('evCatBox'); return; }
-        ev.cat = cat.value; renderEvents(); save();
+        ev.cat = cat.value; eventsChanged();
       });
       const all = el('button', { type: 'button', className: 'mini-pill', textContent: 'tüm gün', title: 'Bütün gün süren etkinlik (takvimde ince bir şerit olur)' });
       all.setAttribute('aria-pressed', String(!!ev.allDay));
-      all.addEventListener('click', () => { ev.allDay = !ev.allDay; renderEvents(); save(); });
-      const opts = el('div', { className: 'ev-opts' }, [cat, all]);
+      all.addEventListener('click', () => { ev.allDay = !ev.allDay; eventsChanged(); });
+      const rep = el('button', { type: 'button', className: 'mini-pill', textContent: '↻ her hafta',
+        title: weekly ? 'Tekrar ayarları (son tarih, tekrarı kapat)' : 'Bu etkinlik her hafta aynı gün ve saatte tekrar etsin' });
+      rep.setAttribute('aria-pressed', String(weekly));
+      rep.addEventListener('click', () => {
+        if (!weekly) { ev.repeat = 'weekly'; ev.skip = []; ev.until = ''; eventsChanged(); return; }
+        openRepeatPop(item, rep);
+      });
+      const opts = el('div', { className: 'ev-opts' }, [date, cat, all, rep]);
+      if (weekly && ev.until) opts.append(el('span', { className: 'rep-note', textContent: `${shortDate(ev.until)} tarihine kadar` }));
       if (left > 0) opts.append(leftBadge(left));
 
-      li.append(clocks, name, del, opts);
+      // konum ve açıklama satırları
+      const loc = el('div', { className: 'ev-loc' }, [el('span', { className: 'pin', textContent: '📍', ariaHidden: 'true' }),
+        evText(ev, 'loc', 'konum', 'Konum (sınıf, salon, ilçe…)', 'tx')]);
+      const desc = evText(ev, 'desc', 'açıklama', 'Açıklama', 'ev-desc');
+
+      li.append(clocks, name, del, opts, loc, desc);
       list.append(li);
     }
     if (toFocus) {
@@ -1852,6 +2068,42 @@
         const s = getSelection(); s.removeAllRanges(); s.addRange(r);
       }
     }
+    if (toDate) {
+      const item = items.find(x => x.ev.id === focusId);
+      pickEventDate(item, toDate, 'Etkinlik hangi gün?');
+    }
+  }
+  // her hafta tekrar eden etkinliğin ayarları: son tarih, tekrarı kapatma
+  function openRepeatPop(item, anchor) {
+    const { ev, src } = item;
+    calPop.textContent = '';
+    const untilB = el('button', { type: 'button', textContent: ev.until ? 'son tarihi değiştir' : 'son tarih seç' });
+    untilB.addEventListener('click', () => {
+      closeCalPop();
+      openDatePick(anchor, ev.until || shift(cur, 28), k => { ev.until = k < src ? src : k; eventsChanged(); }, 'Tekrar hangi güne kadar sürsün?');
+    });
+    const btns = [untilB];
+    if (ev.until) {
+      const noUntil = el('button', { type: 'button', textContent: 'son tarihi kaldır' });
+      noUntil.addEventListener('click', () => { closeCalPop(); ev.until = ''; eventsChanged(); });
+      btns.push(noUntil);
+    }
+    const off = el('button', { type: 'button', textContent: 'tekrarı kapat' });
+    off.addEventListener('click', () => {
+      closeCalPop();
+      // tekrar kapanınca etkinlik sadece şu an bakılan günde kalır
+      ev.repeat = ''; ev.skip = []; ev.until = '';
+      relocate(ev, src, item.k);
+      eventsChanged();
+    });
+    const no = el('button', { type: 'button', textContent: 'kapat' });
+    no.addEventListener('click', closeCalPop);
+    btns.push(off, no);
+    calPop.append(
+      el('div', { className: 'pt', textContent: (ev.name || '').trim() || 'Adsız etkinlik' }),
+      el('div', { className: 'pl', textContent: `↻ her ${WEEKDAY(src)} · ${shortDate(src)} gününden başlar` + (ev.until ? ` · ${shortDate(ev.until)} tarihine kadar` : '') }),
+      el('div', { className: 'pa col' }, btns));
+    placePop(anchor);
   }
   // etkinliği listede bulup kısa süre vurgula
   function showEventRow(id) {
@@ -1861,6 +2113,74 @@
     row.classList.add('flash');
     setTimeout(() => row.classList.remove('flash'), 1600);
   }
+
+  /* ---------- Tarih seçici (saat seçici gibi küçük bir takvim) ---------- */
+  const datePick = el('div', { className: 'menu date-pick', id: 'datePickPop' });
+  datePick.setAttribute('role', 'dialog');
+  datePick.setAttribute('aria-label', 'Tarih seç');
+  datePick.hidden = true;
+  document.body.append(datePick);
+  let dp = null;   // { onPick, value, month, title, anchor }
+  const monthFirst = k => k.slice(0, 8) + '01';
+  function addMonths(k, n) {
+    const d = fromKey(k), day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + n);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return toKey(d);
+  }
+  function openDatePick(anchor, value, onPick, title = 'Tarih seç') {
+    closeTimePick();
+    dp = { onPick, value, title, anchor, month: monthFirst(value || toKey(new Date())) };
+    drawDatePick();
+    datePick.hidden = false;
+    const r = anchor.getBoundingClientRect(), w = datePick.offsetWidth, h = datePick.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8));
+    const top = (r.bottom + 6 + h > innerHeight && r.top - h - 6 > 0) ? r.top - h - 6 : r.bottom + 6;
+    datePick.style.left = (left + scrollX) + 'px';
+    datePick.style.top = (top + scrollY) + 'px';
+    const sel = datePick.querySelector('.dp-grid button[aria-pressed="true"]') || datePick.querySelector('.dp-grid button.today');
+    if (sel) sel.focus();
+  }
+  function closeDatePick() { datePick.hidden = true; dp = null; }
+  function drawDatePick() {
+    datePick.textContent = '';
+    const today = toKey(new Date()), m = fromKey(dp.month);
+    const pickDay = k => { const f = dp.onPick; closeDatePick(); f(k); };
+    const prev = el('button', { type: 'button', textContent: '‹', title: 'Önceki ay' });
+    const next = el('button', { type: 'button', textContent: '›', title: 'Sonraki ay' });
+    prev.addEventListener('click', () => { dp.month = addMonths(dp.month, -1); drawDatePick(); });
+    next.addEventListener('click', () => { dp.month = addMonths(dp.month, 1); drawDatePick(); });
+    const grid = el('div', { className: 'dp-grid' });
+    for (const w of ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa']) grid.append(el('span', { className: 'dp-wd', textContent: w }));
+    const start = weekStart(dp.month);
+    for (let i = 0; i < 42; i++) {
+      const k = shift(start, i), d = fromKey(k);
+      if (i >= 35 && d.getMonth() !== m.getMonth()) break;
+      const b = el('button', { type: 'button', textContent: d.getDate(), title: longDate(k),
+        className: (d.getMonth() !== m.getMonth() ? 'out' : '') + (k === today ? ' today' : '') });
+      b.setAttribute('aria-pressed', String(k === dp.value));
+      b.addEventListener('click', () => pickDay(k));
+      grid.append(b);
+    }
+    const quick = [['bugün', today], ['yarın', shift(today, 1)], ['1 hafta sonra', shift(today, 7)]].map(([t, k]) => {
+      const b = el('button', { type: 'button', textContent: t });
+      b.addEventListener('click', () => pickDay(k));
+      return b;
+    });
+    const no = el('button', { type: 'button', textContent: 'vazgeç' });
+    no.addEventListener('click', closeDatePick);
+    datePick.append(
+      el('div', { className: 'menu-title', textContent: dp.title }),
+      el('div', { className: 'dp-head' }, [prev, el('span', { textContent: m.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) }), next]),
+      grid,
+      el('div', { className: 'tp-foot dp-foot' }, [...quick, no])
+    );
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!datePick.hidden && !datePick.contains(e.target) && (!dp || !dp.anchor.contains(e.target))) closeDatePick();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !datePick.hidden) closeDatePick(); });
+  window.addEventListener('resize', closeDatePick);
   /* ---------- Saat seçici: önce saat, sonra dakika (elle yazmak da hâlâ mümkün) ---------- */
   const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
   const timePick = el('div', { className: 'menu time-pick', id: 'timePick' });
@@ -1931,10 +2251,11 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !timePick.hidden) closeTimePick(); });
   window.addEventListener('resize', closeTimePick);
 
+  // yeni etkinlik: önce tarih sorulur, sonra saat
   function addEvent() {
-    const ev = { id: uid(), time: '', end: '', name: '', cat: '', allDay: false };
+    const ev = { id: uid(), time: '', end: '', name: '', cat: '', allDay: false, loc: '', desc: '', repeat: '' };
     day().events.push(ev);
-    renderEvents(ev.id); save();
+    renderEvents(ev.id, 'date'); save();
   }
   $('addEvent').addEventListener('click', addEvent);
 
@@ -2861,42 +3182,69 @@
     addEventListener('pointercancel', end);
   }
 
-  /* ---------- Yaklaşanlar: ileri tarihli etkinlikler ve kalan gün ---------- */
+  /* ---------- Yaklaşanlar ----------
+     Günlere göre gruplu: üstte "Aralık 17 Perşembe", altında o günün etkinlikleri
+     (ad · saat · konum · açıklama). Her hafta tekrar edenler önümüzdeki 60 gün içinde gösterilir. */
+  const upDate = k => {
+    const d = fromKey(k);
+    return `${d.toLocaleDateString('tr-TR', { month: 'long' })} ${d.getDate()} ${d.toLocaleDateString('tr-TR', { weekday: 'long' })}`;
+  };
   function renderUpcoming() {
-    const today = toKey(new Date()), items = [];
-    for (const [k, d] of Object.entries(state.days)) {
-      if (k < today || k === cur) continue;   // açık olan günün etkinlikleri zaten listede
-      for (const ev of d.events || []) if ((ev.name || '').trim()) items.push({ k, ev });
+    const today = toKey(new Date()), reps = repeaters(), dates = new Set();
+    for (const [k, d] of Object.entries(state.days)) if (k >= today && (d.events || []).some(ev => !isWeekly(ev))) dates.add(k);
+    for (let i = 0; i < 60; i++) { const k = shift(today, i); if (reps.some(r => occursOn(r.ev, r.k, k))) dates.add(k); }
+    const groups = [];
+    for (const k of [...dates].sort()) {
+      const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim());
+      if (items.length) groups.push({ k, items });
+      if (groups.length >= 8) break;
     }
-    items.sort((a, b) => a.k.localeCompare(b.k) || (!!b.ev.allDay - !!a.ev.allDay) || (a.ev.time || '99').localeCompare(b.ev.time || '99'));
     const list = $('upList');
     list.textContent = '';
-    $('upcoming').hidden = !items.length;
-    for (const { k, ev } of items.slice(0, 8)) {
-      const dot = el('span', { className: 'dot-c' });
-      dot.style.background = evColor(ev);
-      const c = evCat(ev.cat);
-      const nm = el('span', { className: 'up-name', textContent: ev.name.trim() });
-      nm.append(el('small', { textContent: `${shortDay(k)} · ${evTimeText(ev)}` + (c ? ` · ${c.name}` : '') }));
-      const b = el('button', { type: 'button', title: 'O güne git' }, [dot, nm, leftBadge(daysLeft(k))]);
-      b.addEventListener('click', () => { go(k); showEventRow(ev.id); });
-      list.append(el('li', { className: 'up-item' }, [b]));
+    $('upcoming').hidden = !groups.length;
+    for (const { k, items } of groups) {
+      const head = el('div', { className: 'up-date' }, [el('span', { textContent: upDate(k) }), leftBadge(daysLeft(k))]);
+      const evs = el('ul', { className: 'up-evs' });
+      for (const { ev } of items) {
+        const dot = el('span', { className: 'dot-c' });
+        dot.style.background = evColor(ev);
+        const meta = [evTimeText(ev)];
+        if ((ev.loc || '').trim()) meta.push('📍 ' + ev.loc.trim());
+        if ((ev.desc || '').trim()) meta.push(ev.desc.trim());
+        const txt = el('span', { className: 'up-txt' }, [
+          el('b', { textContent: ev.name.trim() + (isWeekly(ev) ? ' ↻' : '') }),
+          el('span', { className: 'up-meta', textContent: meta.join(' · ') })
+        ]);
+        const b = el('button', { type: 'button', title: 'O güne git' }, [dot, txt]);
+        b.addEventListener('click', () => { go(k); showEventRow(ev.id); });
+        evs.append(el('li', { className: 'up-ev' }, [b]));
+      }
+      list.append(el('li', { className: 'up-day' }, [head, evs]));
     }
-    if (items.length > 8) list.append(el('li', { className: 'up-more', textContent: `+${items.length - 8} etkinlik daha` }));
-   
   }
 
-  /* ---------- Haftalık takvim ----------
-     Açık olan günün haftası (pazartesiden pazara), 06:00–24:00 arası yarım saatlik satırlar.
-     Etkinlikler kendi günlerinden okunur: listeye eklenen her etkinlik burada da görünür. */
+  /* ---------- Takvim: haftalık, aylık, yıllık ----------
+     Etkinlikler kendi günlerinden okunur: listeye eklenen her etkinlik burada da görünür.
+     Haftalık görünümde 06:00–24:00 arası yarım saatlik satırlar vardır. */
   const CAL_START = 6 * 60, CAL_END = 24 * 60, SLOT = 28, PXM = SLOT / 30, CAL_H = (CAL_END - CAL_START) * PXM;
   const weekStart = k => shift(k, -((fromKey(k).getDay() + 6) % 7));
   const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const CAL_MODES = ['week', 'month', 'year'];
+  let calMode = (() => { try { const m = localStorage.getItem('notdefterim.calmode'); return CAL_MODES.includes(m) ? m : 'week'; } catch (e) { return 'week'; } })();
   var calWeek = null, calTimer = null;
   function scheduleCal() {
     clearTimeout(calTimer);
     calTimer = setTimeout(() => { renderCalendar(); renderUpcoming(); }, 250);
   }
+  function setCalMode(m) {
+    calMode = m;
+    try { localStorage.setItem('notdefterim.calmode', m); } catch (e) { /* önemli değil */ }
+    calWeek = null;
+    $('calScroll').scrollTop = 0;
+    renderCalendar();
+  }
+  for (const b of document.querySelectorAll('#calMode button')) b.addEventListener('click', () => setCalMode(b.dataset.mode));
+
   // dakika olarak [başlangıç, bitiş]; bitişi olmayan yarım saat sayılır
   function evRange(ev) {
     const s = toMin(ev.time);
@@ -2906,24 +3254,24 @@
     return [s, e];
   }
   // çakışan etkinlikleri yan yana sütunlara böl
-  function layoutDay(evs) {
-    const items = evs.map(ev => {
-      const [s, e] = evRange(ev);
+  function layoutDay(items) {
+    const out = items.map(item => {
+      const [s, e] = evRange(item.ev);
       let top = Math.max(s, CAL_START), bot = Math.min(e, CAL_END);
       if (bot <= top) { top = CAL_START; bot = CAL_START + 30; }   // 06:00'dan önce biten: en üstte göster
       bot = Math.max(bot, top + 30);
-      return { ev, top, bot, col: 0, n: 1 };
+      return { item, top, bot, col: 0, n: 1 };
     }).sort((a, b) => a.top - b.top || b.bot - a.bot);
     let cluster = [], cols = [], maxBot = -1;
     const flush = () => { for (const it of cluster) it.n = cols.length; cluster = []; cols = []; };
-    for (const it of items) {
+    for (const it of out) {
       if (it.top >= maxBot) { flush(); maxBot = -1; }
       let c = cols.findIndex(b => b <= it.top);
       if (c < 0) { c = cols.length; cols.push(it.bot); } else cols[c] = it.bot;
       it.col = c; cluster.push(it); maxBot = Math.max(maxBot, it.bot);
     }
     flush();
-    return items;
+    return out;
   }
   function renderLegend() {
     const box = $('calLegend');
@@ -2936,16 +3284,33 @@
       box.append(b);
     }
   }
+  const evTitle = ev => `${(ev.name || '').trim() || 'Adsız'} · ${evTimeText(ev)}` + ((ev.loc || '').trim() ? ` · ${ev.loc.trim()}` : '') + (isWeekly(ev) ? ' · her hafta' : '');
+  // takvimdeki bir etkinlik: dokununca bilgi, tutup sürükleyince taşıma
+  function calItemEvents(node, item, kind) {
+    node.addEventListener('pointerdown', e => startEvDrag(e, item, node, kind));
+    node.addEventListener('click', e => { e.stopPropagation(); if (e.detail === 0) openEvPop(node, item); });   // klavye ile
+    node.addEventListener('contextmenu', e => e.preventDefault());
+  }
   function renderCalendar() {
-    const grid = $('calGrid');
+    const grid = $('calGrid'), reps = repeaters();
+    for (const b of document.querySelectorAll('#calMode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === calMode));
+    const label = { week: 'hafta', month: 'ay', year: 'yıl' }[calMode];
+    $('calPrev').title = `Önceki ${label}`; $('calNext').title = `Sonraki ${label}`;
+    $('calPrev').setAttribute('aria-label', `Önceki ${label}`); $('calNext').setAttribute('aria-label', `Sonraki ${label}`);
+    renderLegend();
+    grid.textContent = '';
+    grid.className = 'cal-grid ' + calMode;
+    if (calMode === 'month') renderMonth(grid, reps);
+    else if (calMode === 'year') renderYear(grid, reps);
+    else renderWeek(grid, reps);
+  }
+  function renderWeek(grid, reps) {
     const ws = weekStart(cur), today = toKey(new Date());
     const days = [...Array(7)].map((_, i) => shift(ws, i));
     const a = fromKey(ws), b = fromKey(days[6]);
     $('calTitle').textContent = a.getMonth() === b.getMonth()
       ? `${a.getDate()} – ${b.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}`
       : `${a.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} – ${b.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-    renderLegend();
-    grid.textContent = '';
     grid.append(el('div', { className: 'cal-corner' }));
     // üstte günler: adı ve tarihi (11/12)
     for (const k of days) {
@@ -2970,36 +3335,38 @@
     for (const k of days) {
       const col = el('div', { className: 'cal-col' + (k === cur ? ' cur-day' : '') });
       col.style.height = CAL_H + 'px';
-      const evs = ((state.days[k] || {}).events || []).filter(ev => (ev.name || '').trim() || ev.time || ev.allDay);
+      col.dataset.k = k;
+      const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim() || x.ev.time || x.ev.allDay);
       // tüm gün (ve saati olmayan) etkinlikler: diğerlerinin hemen yanında ince şeritler
-      const strips = evs.filter(ev => ev.allDay || toMin(ev.time) == null);
-      const timed = evs.filter(ev => !ev.allDay && toMin(ev.time) != null);
-      strips.forEach((ev, i) => {
-        const st = el('button', { type: 'button', className: 'cal-strip' + (ev.allDay ? '' : ' notime'), title: `${ev.name || 'Adsız'} · ${evTimeText(ev)}` },
-          [el('span', { textContent: ev.name || 'adsız' })]);
+      const strips = items.filter(x => x.ev.allDay || toMin(x.ev.time) == null);
+      const timed = items.filter(x => !x.ev.allDay && toMin(x.ev.time) != null);
+      strips.forEach((item, i) => {
+        const { ev } = item;
+        const st = el('button', { type: 'button', className: 'cal-strip' + (ev.allDay ? '' : ' notime'), title: evTitle(ev) },
+          [el('span', { textContent: (ev.name || '').trim() || 'adsız' })]);
         st.style.right = (2 + i * 18) + 'px';
         st.style.background = evColor(ev);
-        st.addEventListener('click', e => { e.stopPropagation(); openEvPop(e, k, ev); });
+        calItemEvents(st, item, 'strip');
         col.append(st);
       });
       const area = el('div', { className: 'cal-area' });
       area.style.right = (strips.length * 18 + 3) + 'px';
       for (const it of layoutDay(timed)) {
-        const { ev } = it, h = (it.bot - it.top) * PXM;
-        const box = el('button', { type: 'button', className: 'cal-ev' + (h < 40 ? ' short' : ''), title: `${ev.name || 'Adsız'} · ${evTimeText(ev)}` }, [
-          el('b', { textContent: ev.name || 'adsız' }), el('small', { textContent: evTimeText(ev) })
-        ]);
+        const { ev } = it.item, h = (it.bot - it.top) * PXM;
+        const kids = [el('b', { textContent: ((ev.name || '').trim() || 'adsız') + (isWeekly(ev) ? ' ↻' : '') }), el('small', { textContent: evTimeText(ev) })];
+        if ((ev.loc || '').trim() && h >= 56) kids.push(el('small', { className: 'loc', textContent: '📍 ' + ev.loc.trim() }));
+        const box = el('button', { type: 'button', className: 'cal-ev' + (h < 40 ? ' short' : ''), title: evTitle(ev) }, kids);
         box.style.top = ((it.top - CAL_START) * PXM + 1) + 'px';
         box.style.height = (h - 2) + 'px';
         box.style.left = `calc(${it.col / it.n * 100}% + 1px)`;
         box.style.width = `calc(${100 / it.n}% - 2px)`;
         box.style.background = evColor(ev);
-        box.addEventListener('click', e => { e.stopPropagation(); openEvPop(e, k, ev); });
+        calItemEvents(box, it.item, 'timed');
         area.append(box);
       }
       col.append(area);
       if (showNow) col.append(el('div', { className: 'cal-now' + (k === today ? ' is-today' : '') }));
-      col.addEventListener('click', e => openSlotPop(e, k, col));
+      col.addEventListener('click', e => { if (!suppressClick) openSlotPop(e, k, col); });
       grid.append(col);
     }
     if (showNow) axis.append(el('span', { className: 'cal-nowpill' }));
@@ -3012,9 +3379,64 @@
       // dar ekranda (telefon) açık olan gün görünsün
       const head = grid.querySelector('.cal-dhb.cur');
       if (head && sc.scrollWidth > sc.clientWidth) {
-        const h = head.parentElement;
-        sc.scrollLeft = Math.max(0, h.offsetLeft - 54 - (sc.clientWidth - 54 - h.offsetWidth) / 2);
+        const hd = head.parentElement;
+        sc.scrollLeft = Math.max(0, hd.offsetLeft - 54 - (sc.clientWidth - 54 - hd.offsetWidth) / 2);
       }
+    }
+  }
+  function renderMonth(grid, reps) {
+    const first = monthFirst(cur), m = fromKey(first).getMonth(), today = toKey(new Date());
+    $('calTitle').textContent = fromKey(first).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+    for (const w of ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']) grid.append(el('div', { className: 'mhead', textContent: w }));
+    const start = weekStart(first);
+    for (let i = 0; i < 42; i++) {
+      const k = shift(start, i), d = fromKey(k);
+      if (i % 7 === 0 && i > 0 && d.getMonth() !== m) break;   // ay bitti: boş satır ekleme
+      const cell = el('div', { className: 'mcell' + (d.getMonth() !== m ? ' out' : '') + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') });
+      cell.dataset.k = k;
+      cell.title = longDate(k);
+      cell.append(el('span', { className: 'mnum', textContent: d.getDate() }));
+      const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim() || x.ev.time || x.ev.allDay);
+      for (const item of items.slice(0, 3)) {
+        const { ev } = item;
+        const chip = el('button', { type: 'button', className: 'mchip', title: evTitle(ev) },
+          [el('span', { className: 'mt', textContent: ev.allDay || !ev.time ? '' : ev.time + ' ' }), (ev.name || '').trim() || 'adsız']);
+        chip.style.background = evColor(ev);
+        calItemEvents(chip, item, 'chip');
+        cell.append(chip);
+      }
+      if (items.length > 3) cell.append(el('span', { className: 'mmore', textContent: `+${items.length - 3} daha` }));
+      cell.addEventListener('click', () => { if (!suppressClick) go(k); });
+      grid.append(cell);
+    }
+  }
+  function renderYear(grid, reps) {
+    const y = fromKey(cur).getFullYear(), today = toKey(new Date());
+    $('calTitle').textContent = String(y);
+    for (let mo = 0; mo < 12; mo++) {
+      const first = toKey(new Date(y, mo, 1));
+      const box = el('div', { className: 'ymonth' });
+      const name = el('button', { type: 'button', className: 'yname', textContent: fromKey(first).toLocaleDateString('tr-TR', { month: 'long' }), title: 'Bu ayı aylık görünümde aç' });
+      name.addEventListener('click', () => { setCalMode('month'); go(cur.slice(0, 4) === String(y) && fromKey(cur).getMonth() === mo ? cur : first); });
+      const g = el('div', { className: 'ygrid' });
+      for (const w of ['P', 'S', 'Ç', 'P', 'C', 'C', 'P']) g.append(el('span', { className: 'ywd', textContent: w }));
+      const start = weekStart(first);
+      for (let i = 0; i < 42; i++) {
+        const k = shift(start, i), d = fromKey(k);
+        if (d.getMonth() !== mo) { if (k > first) break; g.append(el('span')); continue; }
+        const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim());
+        const b = el('button', { type: 'button', className: 'yday' + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') + (items.length ? ' has' : ''),
+          textContent: d.getDate(), title: longDate(k) + (items.length ? ' · ' + items.map(x => x.ev.name.trim()).join(', ') : '') });
+        if (items.length) {
+          const dots = el('span', { className: 'dots' });
+          for (const x of items.slice(0, 3)) { const i2 = el('i'); i2.style.background = evColor(x.ev); dots.append(i2); }
+          b.append(dots);
+        }
+        b.addEventListener('click', () => { setCalMode('week'); go(k); });
+        g.append(b);
+      }
+      box.append(name, g);
+      grid.append(box);
     }
   }
   // şu anki saat: kesikli çizgi ve soldaki çizelgede kırmızı etiket
@@ -3024,40 +3446,177 @@
     const p = document.querySelector('.cal-nowpill');
     if (p) { p.hidden = !vis; p.style.top = y + 'px'; p.textContent = fromMin(m); }
   }
-  $('calPrev').addEventListener('click', () => go(shift(cur, -7)));
-  $('calNext').addEventListener('click', () => go(shift(cur, 7)));
+  const calStep = n => calMode === 'month' ? addMonths(cur, n) : calMode === 'year' ? addMonths(cur, 12 * n) : shift(cur, 7 * n);
+  $('calPrev').addEventListener('click', () => go(calStep(-1)));
+  $('calNext').addEventListener('click', () => go(calStep(1)));
   $('calToday').addEventListener('click', () => go(toKey(new Date())));
+
+  /* ---------- Sürükle-bırak ----------
+     Fareyle: tut ve sürükle. Telefonda: etkinliğe yarım saniye basılı tut, sonra sürükle
+     (hemen kaydırırsan takvim kayar). Haftalıkta gün ve saat değişir, aylıkta gün değişir. */
+  let drag = null, suppressClick = false;
+  function startEvDrag(e, item, node, kind) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const r = node.getBoundingClientRect();
+    drag = { item, node, kind, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top,
+      touch: e.pointerType !== 'mouse', ready: e.pointerType === 'mouse', active: false, target: null, timer: null };
+    if (drag.touch) {
+      drag.timer = setTimeout(() => {
+        if (!drag) return;
+        drag.ready = true; node.classList.add('lift');
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) { /* önemli değil */ }
+      }, 380);
+    }
+    addEventListener('pointermove', dragMove);
+    addEventListener('pointerup', dragEnd);
+    addEventListener('pointercancel', dragCancel);
+  }
+  function dragCleanup() {
+    removeEventListener('pointermove', dragMove);
+    removeEventListener('pointerup', dragEnd);
+    removeEventListener('pointercancel', dragCancel);
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    drag.node.classList.remove('lift', 'drag-src');
+    if (drag.ghost) drag.ghost.remove();
+    for (const n of document.querySelectorAll('.drop')) n.classList.remove('drop');
+    document.body.classList.remove('drag-on');
+    drag = null;
+  }
+  function dragCancel() { dragCleanup(); }
+  // parmağın/farenin altındaki gün ve (haftalıkta) saat
+  function dropTarget(x, y) {
+    const under = document.elementFromPoint(x, y);
+    if (!under) return null;
+    if (drag.kind === 'chip') {
+      const cell = under.closest('.mcell');
+      return cell ? { k: cell.dataset.k, node: cell, start: null } : null;
+    }
+    const col = under.closest('.cal-col');
+    if (!col) return null;
+    if (drag.kind === 'strip') return { k: col.dataset.k, node: col, start: null };
+    const [s, e] = evRange(drag.item.ev), dur = Math.min(e - s, CAL_END - CAL_START);
+    const r = col.getBoundingClientRect();
+    let start = CAL_START + Math.round((y - drag.dy - r.top) / PXM / 15) * 15;
+    start = Math.max(CAL_START, Math.min(start, CAL_END - dur));
+    return { k: col.dataset.k, node: col, start };
+  }
+  function dragMove(e) {
+    if (!drag) return;
+    const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+    if (!drag.active) {
+      if (!drag.ready) { if (dist > 8) dragCleanup(); return; }   // telefonda hemen kaydırdı: takvim kaysın
+      if (dist < 5) return;
+      drag.active = true;
+      const r = drag.node.getBoundingClientRect();
+      const g = drag.node.cloneNode(true);
+      g.classList.add('drag-ghost');
+      g.classList.remove('lift');
+      Object.assign(g.style, { width: r.width + 'px', height: r.height + 'px', left: '0', top: '0', right: 'auto' });
+      g.append(el('span', { className: 'drag-tip' }));
+      document.body.append(g);
+      drag.ghost = g;
+      drag.node.classList.add('drag-src');
+      document.body.classList.add('drag-on');
+      closeCalPop();
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px)`;
+    const t = dropTarget(e.clientX, e.clientY);
+    for (const n of document.querySelectorAll('.drop')) if (!t || n !== t.node) n.classList.remove('drop');
+    drag.target = t;
+    const tip = drag.ghost.querySelector('.drag-tip');
+    if (t) {
+      t.node.classList.add('drop');
+      tip.textContent = shortDay(t.k) + (t.start != null ? ' · ' + fromMin(t.start) : '');
+    } else tip.textContent = 'buraya bırakılamaz';
+    // kenara gelince takvimi kaydır
+    const sc = $('calScroll'), sr = sc.getBoundingClientRect();
+    if (e.clientY < sr.top + 40) sc.scrollTop -= 12; else if (e.clientY > sr.bottom - 40) sc.scrollTop += 12;
+    if (e.clientX < sr.left + 30) sc.scrollLeft -= 12; else if (e.clientX > sr.right - 30) sc.scrollLeft += 12;
+  }
+  function dragEnd(e) {
+    if (!drag) return;
+    const { item, active, target } = drag;
+    const moved = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+    dragCleanup();
+    if (!active) {   // sürüklenmedi: dokunma/tıklama, bilgileri göster
+      if (moved < 8) openEvPop({ clientX: e.clientX, clientY: e.clientY }, item);
+      return;
+    }
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 50);
+    if (target) moveEventTo(item, target.k, target.start, { clientX: e.clientX, clientY: e.clientY });
+  }
+  // kalabalık bir günde yanlışlıkla sürüklemeyi önlemek için: telefonda takvim kaymasın
+  $('calScroll').addEventListener('touchmove', e => { if (drag && (drag.ready || drag.active)) e.preventDefault(); }, { passive: false });
+
+  // sürüklenen etkinliği yeni güne/saate koy (her hafta tekrar edende sorar)
+  function moveEventTo(item, toK, start, at) {
+    const { ev, src, k } = item;
+    const sameTime = start == null || fromMin(start) === ev.time;
+    if (toK === k && sameTime) return;
+    const retime = t => {
+      if (start == null || t.allDay || toMin(t.time) == null) return;
+      const [s, e] = evRange(t);
+      const hadEnd = toMin(t.end) != null;
+      t.time = fromMin(start);
+      if (hadEnd) t.end = fromMin(Math.min(start + (e - s), CAL_END));
+    };
+    if (!isWeekly(ev)) {
+      retime(ev); relocate(ev, src, toK);
+      if (toK !== cur) go(toK); else eventsChanged();
+      save();
+      return;
+    }
+    askScope(at, `"${(ev.name || '').trim() || 'Adsız etkinlik'}" her hafta tekrar ediyor. Hangisi taşınsın?`,
+      () => { const c = detach(ev, k); retime(c); relocate(c, k, toK); go(toK); save(); },
+      () => { retime(ev); moveSeries(ev, src, diffDays(k, toK)); go(toK); save(); });
+  }
 
   // takvimdeki küçük bilgi kutusu
   const calPop = el('div', { className: 'menu cal-pop', id: 'calPop' });
   calPop.setAttribute('role', 'dialog');
   calPop.hidden = true;
   document.body.append(calPop);
-  function placePop(e) {
+  // at: bir olay ({ clientX, clientY }) ya da bir düğme (altında açılır)
+  function placePop(at) {
+    let x, y;
+    if (at instanceof Element) { const r = at.getBoundingClientRect(); x = r.left + r.width / 2; y = r.bottom; }
+    else { x = at.clientX; y = at.clientY; }
     calPop.hidden = false;
     const w = calPop.offsetWidth, h = calPop.offsetHeight;
-    const left = Math.max(8, Math.min(e.clientX - w / 2, document.documentElement.clientWidth - w - 8));
-    const top = (e.clientY + 12 + h > innerHeight && e.clientY - h - 12 > 0) ? e.clientY - h - 12 : e.clientY + 12;
+    const left = Math.max(8, Math.min(x - w / 2, document.documentElement.clientWidth - w - 8));
+    const top = (y + 12 + h > innerHeight && y - h - 12 > 0) ? y - h - 12 : y + 12;
     calPop.style.left = (left + scrollX) + 'px';
     calPop.style.top = (top + scrollY) + 'px';
   }
   function closeCalPop() { calPop.hidden = true; }
-  function openEvPop(e, k, ev) {
+  function openEvPop(at, item) {
+    const { ev, src, k } = item;
     calPop.textContent = '';
     const c = evCat(ev.cat), n = daysLeft(k);
     const dot = el('span', { className: 'dot-c' });
     dot.style.background = evColor(ev);
     calPop.append(
       el('div', { className: 'pt', textContent: (ev.name || '').trim() || 'Adsız etkinlik' }),
-      el('div', { className: 'pl', textContent: `${longDate(k)} · ${evTimeText(ev)}` }),
-      el('div', { className: 'pl' }, [dot, c ? c.name : 'kategori yok', n >= 0 ? leftBadge(n) : '· geçti'])
-    );
-    const goB = el('button', { type: 'button', textContent: k === cur ? 'listede göster' : 'o güne git' });
-    goB.addEventListener('click', () => { closeCalPop(); if (k !== cur) go(k); showEventRow(ev.id); });
+      el('div', { className: 'pl', textContent: `${longDate(k)} · ${evTimeText(ev)}` }));
+    if ((ev.loc || '').trim()) calPop.append(el('div', { className: 'pl', textContent: '📍 ' + ev.loc.trim() }));
+    if ((ev.desc || '').trim()) calPop.append(el('div', { className: 'pl pdesc', textContent: ev.desc.trim() }));
+    if (isWeekly(ev)) calPop.append(el('div', { className: 'pl', textContent: `↻ her ${WEEKDAY(src)}` + (ev.until ? ` · ${shortDate(ev.until)} tarihine kadar` : '') }));
+    calPop.append(el('div', { className: 'pl' }, [dot, c ? c.name : 'kategori yok', n >= 0 ? leftBadge(n) : '· geçti']));
+    const goB = el('button', { type: 'button', textContent: k === cur ? 'düzenle' : 'o güne git' });
+    goB.addEventListener('click', () => { closeCalPop(); showView('calendar'); if (k !== cur) go(k); showEventRow(ev.id); });
+    const del = el('button', { type: 'button', className: 'danger', textContent: 'sil' });
+    del.addEventListener('click', () => {
+      if (isWeekly(ev)) { deleteEvent(item, del); return; }
+      if (!del.classList.contains('confirm')) { del.classList.add('confirm'); del.textContent = 'silinsin mi?'; return; }
+      closeCalPop(); deleteEvent(item, del);
+    });
     const x = el('button', { type: 'button', textContent: 'kapat' });
     x.addEventListener('click', closeCalPop);
-    calPop.append(el('div', { className: 'pa' }, [goB, x]));
-    placePop(e);
+    calPop.append(el('div', { className: 'pa' }, [goB, del, x]));
+    placePop(at);
     goB.focus();
   }
   // boş bir saate tıklayınca: oraya etkinlik ekle
@@ -3079,7 +3638,7 @@
     closeCalPop();
     if (k !== cur) go(k);
     const d = day(), s = toMin(time);
-    const ev = { id: uid(), time, end: s + 60 < CAL_END ? fromMin(s + 60) : '', name: '', cat: '', allDay: false };
+    const ev = { id: uid(), time, end: s + 60 < CAL_END ? fromMin(s + 60) : '', name: '', cat: '', allDay: false, loc: '', desc: '', repeat: '' };
     d.events.push(ev);
     renderEvents(ev.id, 'name');
     save();
@@ -3087,7 +3646,7 @@
   }
   document.addEventListener('pointerdown', e => { if (!calPop.hidden && !calPop.contains(e.target)) closeCalPop(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !calPop.hidden) closeCalPop(); });
-  $('calScroll').addEventListener('scroll', closeCalPop);
+  $('calScroll').addEventListener('scroll', () => { if (!drag) closeCalPop(); });
   window.addEventListener('resize', closeCalPop);
 
   /* ---------- Gün değişimi: gece yarısı geçince bugünün sayfası açılır, kalan günler azalır ---------- */
@@ -3127,7 +3686,7 @@
     }
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* önemli değil */ }
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-    closeCalPop(); closeTimePick(); closeDayMenu(); closeMoveMenu();
+    closeCalPop(); closeTimePick(); closeDatePick(); closeDayMenu(); closeMoveMenu();
     if (v === 'calendar') { calWeek = null; renderCalendar(); }   // görünür olunca şu anki saate kaydır
   }
   for (const t of document.querySelectorAll('.tab[data-view]')) {
