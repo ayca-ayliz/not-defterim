@@ -633,7 +633,11 @@
   .ev.weekly .date-chip { border-color: var(--purple); color: var(--purple); }
   .rep-note { font-size: 13px; color: var(--purple); }
   .ev-loc { grid-area: loc; display: flex; align-items: center; gap: 2px; min-width: 0; }
-  .ev-loc .pin { font-size: 13px; }
+  .ev-loc .pin { display: inline-flex; }
+  .pin-ic { width: 1.05em; height: 1.05em; flex: none; vertical-align: -0.15em; }
+  .ev-loc .pin-ic { width: 15px; height: 15px; }
+  .loc-l { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+  .loc-l > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .ev-loc .tx, .ev-desc {
     flex: 1; min-width: 0; min-height: 24px; padding: 0 6px; font-size: 15px; color: var(--ink-soft);
     border-bottom: 1.5px dotted color-mix(in srgb, var(--ink) 35%, transparent); overflow-wrap: anywhere;
@@ -1191,6 +1195,16 @@
   const KEY = 'notdefterim.v1';
   const DEFAULT_CATS = ['Market', 'Yemek', 'Ulaşım', 'Kırtasiye', 'İhtiyaç', 'Sağlık', 'Fatura', 'Eğlence', 'Diğer'];
   const $ = id => document.getElementById(id);
+  // Konum ikonu: kırmızı harita iğnesi (ortası beyaz delikli)
+  const pinIcon = () => {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'pin-ic'); svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('fill', '#e3262f'); path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('d', 'M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.6 7.5 13.5 7.5 13.5s7.5-7.9 7.5-13.5A7.5 7.5 0 0 0 12 1.5zm0 4.4a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2z');
+    svg.append(path); return svg;
+  };
+  const locLine = (text, cls) => el('span', { className: 'loc-l' + (cls ? ' ' + cls : '') }, [pinIcon(), el('span', { textContent: text })]);
   const el = (tag, props = {}, kids = []) => {
     const n = Object.assign(document.createElement(tag), props);
     kids.forEach(k => n.append(k));
@@ -2054,7 +2068,7 @@
       if (left > 0) opts.append(leftBadge(left));
 
       // konum ve açıklama satırları
-      const loc = el('div', { className: 'ev-loc' }, [el('span', { className: 'pin', textContent: '📍', ariaHidden: 'true' }),
+      const loc = el('div', { className: 'ev-loc' }, [el('span', { className: 'pin' }, [pinIcon()]),
         evText(ev, 'loc', 'konum', 'Konum (sınıf, salon, ilçe…)', 'tx')]);
       const desc = evText(ev, 'desc', 'açıklama', 'Açıklama', 'ev-desc');
 
@@ -3184,7 +3198,7 @@
 
   /* ---------- Yaklaşanlar ----------
      Günlere göre gruplu: üstte "Aralık 17 Perşembe", altında o günün etkinlikleri
-     (ad · saat · konum · açıklama). Her hafta tekrar edenler önümüzdeki 60 gün içinde gösterilir. */
+     (ad · saat · konum · açıklama). En fazla 10 gün; her hafta tekrar edenler önümüzdeki 60 gün içinde gösterilir. */
   const upDate = k => {
     const d = fromKey(k);
     return `${d.toLocaleDateString('tr-TR', { month: 'long' })} ${d.getDate()} ${d.toLocaleDateString('tr-TR', { weekday: 'long' })}`;
@@ -3197,7 +3211,7 @@
     for (const k of [...dates].sort()) {
       const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim());
       if (items.length) groups.push({ k, items });
-      if (groups.length >= 8) break;
+      if (groups.length >= 10) break;
     }
     const list = $('upList');
     list.textContent = '';
@@ -3208,12 +3222,12 @@
       for (const { ev } of items) {
         const dot = el('span', { className: 'dot-c' });
         dot.style.background = evColor(ev);
-        const meta = [evTimeText(ev)];
-        if ((ev.loc || '').trim()) meta.push('📍 ' + ev.loc.trim());
-        if ((ev.desc || '').trim()) meta.push(ev.desc.trim());
+        const meta = el('span', { className: 'up-meta' }, [evTimeText(ev)]);
+        if ((ev.loc || '').trim()) meta.append(' · ', locLine(ev.loc.trim()));
+        if ((ev.desc || '').trim()) meta.append(' · ' + ev.desc.trim());
         const txt = el('span', { className: 'up-txt' }, [
           el('b', { textContent: ev.name.trim() + (isWeekly(ev) ? ' ↻' : '') }),
-          el('span', { className: 'up-meta', textContent: meta.join(' · ') })
+          meta
         ]);
         const b = el('button', { type: 'button', title: 'O güne git' }, [dot, txt]);
         b.addEventListener('click', () => { go(k); showEventRow(ev.id); });
@@ -3354,7 +3368,7 @@
       for (const it of layoutDay(timed)) {
         const { ev } = it.item, h = (it.bot - it.top) * PXM;
         const kids = [el('b', { textContent: ((ev.name || '').trim() || 'adsız') + (isWeekly(ev) ? ' ↻' : '') }), el('small', { textContent: evTimeText(ev) })];
-        if ((ev.loc || '').trim() && h >= 56) kids.push(el('small', { className: 'loc', textContent: '📍 ' + ev.loc.trim() }));
+        if ((ev.loc || '').trim() && h >= 56) kids.push(el('small', { className: 'loc' }, [locLine(ev.loc.trim())]));
         const box = el('button', { type: 'button', className: 'cal-ev' + (h < 40 ? ' short' : ''), title: evTitle(ev) }, kids);
         box.style.top = ((it.top - CAL_START) * PXM + 1) + 'px';
         box.style.height = (h - 2) + 'px';
@@ -3601,7 +3615,7 @@
     calPop.append(
       el('div', { className: 'pt', textContent: (ev.name || '').trim() || 'Adsız etkinlik' }),
       el('div', { className: 'pl', textContent: `${longDate(k)} · ${evTimeText(ev)}` }));
-    if ((ev.loc || '').trim()) calPop.append(el('div', { className: 'pl', textContent: '📍 ' + ev.loc.trim() }));
+    if ((ev.loc || '').trim()) calPop.append(el('div', { className: 'pl' }, [locLine(ev.loc.trim())]));
     if ((ev.desc || '').trim()) calPop.append(el('div', { className: 'pl pdesc', textContent: ev.desc.trim() }));
     if (isWeekly(ev)) calPop.append(el('div', { className: 'pl', textContent: `↻ her ${WEEKDAY(src)}` + (ev.until ? ` · ${shortDate(ev.until)} tarihine kadar` : '') }));
     calPop.append(el('div', { className: 'pl' }, [dot, c ? c.name : 'kategori yok', n >= 0 ? leftBadge(n) : '· geçti']));
