@@ -27,6 +27,8 @@
     --green: #22a559;
     --hab-on: #22a559;    /* günlük rutin düğmesi: yapıldı */
     --hab-off: #2f6fe0;   /* günlük rutin düğmesi: yapılmadı */
+    --nav: #1b1b1b;       /* üstteki (telefonda soldaki) menünün rengi */
+    --nav-ink: #f5f4dc;   /* menü yazılarının rengi (menü rengine göre kendiliğinden) */
     --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
     --hand: "Ink Free", "Segoe Print", "Bradley Hand", "Patrick Hand", "Comic Sans MS", cursive;
   }
@@ -508,7 +510,7 @@
   .appnav {
     position: sticky; top: 0; z-index: 15;
     display: flex; align-items: center; gap: 14px; padding: 8px 22px;
-    background: var(--ink); color: var(--paper);
+    background: var(--nav); color: var(--nav-ink);
     font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
   }
   .brand { font-family: var(--hand); font-size: 24px; font-weight: 700; white-space: nowrap; margin-right: 6px; }
@@ -516,10 +518,10 @@
   .nav-tools { display: flex; gap: 4px; }
   .tab {
     display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px;
-    color: color-mix(in srgb, var(--paper) 75%, transparent); font-size: 15px; font-weight: 600; white-space: nowrap;
+    color: color-mix(in srgb, var(--nav-ink) 75%, transparent); font-size: 15px; font-weight: 600; white-space: nowrap;
   }
   .tab svg { width: 19px; height: 19px; flex: none; }
-  .tab:hover { background: color-mix(in srgb, var(--paper) 14%, transparent); color: var(--paper); }
+  .tab:hover { background: color-mix(in srgb, var(--nav-ink) 14%, transparent); color: var(--nav-ink); }
   .tab[aria-current="page"] { background: var(--hl); color: #1b1b1b; }
   .tab:focus-visible { outline-color: var(--hl); }
   #installBtn[hidden] { display: none; }
@@ -528,6 +530,7 @@
   .view { display: none; padding-top: 18px; }
   .view.active { display: block; }
   .view.narrow > section { max-width: 680px; margin: 0 auto; }
+  .view.narrow > section + section { margin-top: 24px; }
   .card { background: var(--side); border-radius: 16px; padding: 14px 18px 10px; }
   .view-cal.active { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
   .cal-side { display: flex; flex-direction: column; gap: 24px; }
@@ -590,6 +593,41 @@
   .habit-prog[hidden] { display: none; }
   .habit-prog .bar { flex: 1; height: 12px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fffbe0; }
   .habit-prog .bar span { display: block; height: 100%; width: 0; background: var(--hab-on); transition: width .25s; }
+
+  /* ---------- Rutin takvimi (habit tracker) ---------- */
+  .habit-cal { margin-top: 24px; }
+  .habit-cal[hidden] { display: none; }
+  .hc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .hc-head h3 { flex: 1; margin: 0; text-align: center; font-size: 20px; text-transform: capitalize; }
+  .hc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .hc-wd { text-align: center; font-size: 12px; color: var(--ink-soft); font-family: "Segoe UI", Arial, sans-serif; text-transform: uppercase; }
+  .hcell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    min-height: 50px; border-radius: 10px; padding: 3px 0; line-height: 1.15;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent); background: color-mix(in srgb, #fff 55%, transparent);
+    font-family: "Segoe UI", Arial, sans-serif; color: #1b1b1b;
+  }
+  .hcell .hn { font-size: 15px; font-weight: 700; }
+  .hcell .hr { font-size: 11.5px; opacity: .85; }
+  .hcell.full { color: #fff; }
+  .hcell.full .hr::after { content: " ✓"; }
+  .hcell.future { opacity: .4; }
+  .hcell.out { visibility: hidden; }
+  .hcell.today { box-shadow: 0 0 0 2.5px var(--ink); }
+  .hcell.cur { outline: 2px dashed var(--ink); outline-offset: 1px; }
+  .hcell:hover { filter: brightness(.95); }
+  .hc-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 8px 0 2px; font-size: 12.5px; color: var(--ink-soft); font-family: "Segoe UI", Arial, sans-serif; }
+  .hc-legend i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .12); }
+  .hc-sum { margin: 14px 0 4px; font-size: 16px; font-weight: 700; }
+  .hc-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+  .hc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+  .hc-row .hname { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hc-row .hcount { font-size: 13px; color: var(--ink-soft); font-family: "Segoe UI", Arial, sans-serif; white-space: nowrap; }
+  .hc-strip { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+  .hc-strip i { height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .hc-strip i.on { background: var(--hab-on); }
+  .hc-strip i.future { opacity: .35; }
+  .hc-strip i.today { box-shadow: 0 0 0 1.5px var(--ink); }
 
   /* ---------- Yaklaşanlar (kalan gün sayısı) ---------- */
   .upcoming { margin-bottom: 26px; }
@@ -785,6 +823,14 @@
       repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 8%, transparent) 0 1px, transparent 1px 28px);
   }
   .cal-col.cur-day { background-color: color-mix(in srgb, var(--hl) 20%, transparent); }
+  /* geçmişte kalan günler soluk */
+  .cal-col.past { background-color: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .cal-col.past .cal-ev, .cal-col.past .cal-strip { opacity: .45; filter: saturate(.55); }
+  .cal-col.past .cal-ev:hover, .cal-col.past .cal-strip:hover { opacity: .8; }
+  .cal-dhb.past { opacity: .5; }
+  .mcell.past > * { opacity: .45; }
+  .mcell.past { background-color: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .yday.past { opacity: .4; }
   .cal-area { position: absolute; top: 0; bottom: 0; left: 2px; }
   .cal-ev {
     position: absolute; display: flex; flex-direction: column; overflow: hidden; text-align: left;
@@ -930,8 +976,21 @@
   .local-note[hidden] { display: none; }
   .local-note a { color: var(--blue); font-weight: 700; }
 
+  #printOne { display: none; }
+  .print-list { width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-soft); }
+  .print-list:hover { background: var(--hl); color: var(--ink); }
+  .print-list svg { width: 17px; height: 17px; }
   @media print {
     @page { margin: 12mm; }
+    /* yalnızca bir görev listesi: başlığı ve maddeleri */
+    body.print-one > *:not(#printOne) { display: none !important; }
+    body.print-one #printOne { display: block !important; font-size: 18px; }
+    #printOne h1 { font-size: 28px; margin: 0 0 4px; padding-bottom: 6px; border-bottom: 2.5px solid #000; }
+    #printOne ul { list-style: none; margin: 10px 0 0; padding: 0; }
+    #printOne li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #ccc; break-inside: avoid; overflow-wrap: anywhere; }
+    #printOne li .bx { flex: none; width: 20px; height: 20px; margin-top: 3px; border: 2px solid #000; border-radius: 4px; text-align: center; line-height: 16px; font-family: Arial, sans-serif; font-size: 15px; }
+    #printOne li.done .tx { text-decoration: line-through; color: #666; }
+    #printOne .pempty { color: #666; }
     .appnav, .view:not(.active), .cal, .upcoming, .ev-opts, .grip, .net, .from-badge, .ghost .gwhere button, .ghost .round, .carried-notes .ch button, .notes-off, .time-pick { display: none !important; }
     .carried-notes { border: 1.5px dashed #777; background: none; }
     .ghost { grid-template-columns: 30px minmax(0, 1fr) auto; }
@@ -1086,6 +1145,18 @@
         <span id="habitTxt" role="status"></span>
       </div>
      </section>
+     <section class="side-sec habit-cal card" id="habitCal" aria-label="Rutin takvimi" hidden>
+      <div class="sec-head"><h2>Rutin Takvimi</h2></div>
+      <div class="hc-head">
+        <button class="nav" id="hcPrev" type="button" aria-label="Önceki ay" title="Önceki ay">‹</button>
+        <h3 id="hcTitle"></h3>
+        <button class="nav" id="hcNext" type="button" aria-label="Sonraki ay" title="Sonraki ay">›</button>
+      </div>
+      <div class="hc-grid" id="hcGrid"></div>
+      <div class="hc-legend" id="hcLegend"></div>
+      <div class="hc-sum" id="hcSum"></div>
+      <div class="hc-rows" id="hcRows"></div>
+     </section>
   </section>
 
   <section class="view narrow" data-view="shopping" aria-label="Alışveriş listesi">
@@ -1130,9 +1201,15 @@
   </footer>
 </main>
 <div class="menu" id="dayMenu" role="menu" hidden></div>
+<div id="printOne" aria-hidden="true"></div>
 
 <dialog id="settings" aria-labelledby="setTitle">
   <h2 id="setTitle">Ayarlar</h2>
+  <div class="set-row">
+    <span class="lbl">Menü rengi</span>
+    <small>Bilgisayarda en üstteki, telefonda soldaki menü çubuğu. Yazılar renge göre açık ya da koyu olur.</small>
+    <div class="swatches" id="navSw"></div>
+  </div>
   <div class="set-row">
     <span class="lbl">Sayfa rengi</span>
     <div class="swatches" id="paperSw"></div>
@@ -1297,7 +1374,7 @@
   pick.addEventListener('change', () => { if (pick.value) go(pick.value); });
   $('prevDay').addEventListener('click', () => go(shift(cur, -1)));
   $('nextDay').addEventListener('click', () => go(shift(cur, 1)));
-  function go(k) { writeNow(); cur = k; hideCarryMsg(); closeDayMenu(); closeCalPop(); closeDatePick(); renderAll(); }
+  function go(k) { writeNow(); if (habMonth && monthFirst(k) !== habMonth) habMonth = null; cur = k; hideCarryMsg(); closeDayMenu(); closeCalPop(); closeDatePick(); renderAll(); }
 
   function renderHeader() {
     const d = fromKey(cur);
@@ -1480,6 +1557,10 @@
     add.setAttribute('aria-label', 'Bu listeye görev ekle');
     add.addEventListener('click', () => { L.collapsed = false; addTask(null, L.id); });
 
+    const pr = el('button', { type: 'button', className: 'print-list', title: 'Yalnızca bu listeyi yazdır', innerHTML: PRINT_SVG });
+    pr.setAttribute('aria-label', `${L.name || 'İsimsiz liste'} listesini yazdır`);
+    pr.addEventListener('click', () => printList(L));
+
     const del = el('button', { className: 'round del del-list', textContent: '✕', title: 'Listeyi sil (görevleri ana görevlere geçer)' });
     del.setAttribute('aria-label', 'Listeyi sil');
     let timer = null;
@@ -1501,7 +1582,7 @@
     for (const t of items) body.append(taskRow(t, false));
     if (!items.length) body.append(el('li', { className: 'group-empty', textContent: 'Bu listeye görev eklemek için yanındaki + düğmesine tıkla.' }));
 
-    g.append(el('div', { className: 'group-head' }, [grip, fold, name, count, add, del]), body);
+    g.append(el('div', { className: 'group-head' }, [grip, fold, name, count, pr, add, del]), body);
     return g;
   }
 
@@ -2483,6 +2564,28 @@
     document.querySelector('.notes').classList.toggle('empty', !notes && $('carriedNotes').hidden);
   }
   window.addEventListener('beforeprint', preparePrint);   // Ctrl+P ile yazdırınca da çalışır
+
+  // Tek bir görev listesini yazdır: yalnızca başlığı ve maddeleri (bitenler üstü çizili)
+  const PRINT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="2.5" y="9" width="19" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+  function printList(L) {
+    const box = $('printOne');
+    box.textContent = '';
+    const tasks = day().tasks.filter(t => !isGhost(t) && listOf(t) === L.id && (t.text || '').trim());
+    tasks.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+    box.append(el('h1', { textContent: (L.name || '').trim() || 'Görev listesi' }));
+    const ul = el('ul');
+    for (const t of tasks) ul.append(el('li', { className: t.done ? 'done' : '' }, [
+      el('span', { className: 'bx', textContent: t.done ? '✓' : '' }), el('span', { className: 'tx', textContent: t.text.trim() })]));
+    if (!tasks.length) ul.append(el('li', { className: 'pempty', textContent: 'Bu listede görev yok.' }));
+    box.append(ul);
+    const prevTitle = document.title;
+    document.title = (L.name || '').trim() || 'Görev listesi';   // PDF olarak kaydedilirse dosya adı
+    document.body.classList.add('print-one');
+    const done = () => { document.body.classList.remove('print-one'); document.title = prevTitle; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+    setTimeout(() => { if (!matchMedia('print').matches) done(); }, 1500);
+  }
   $('printBtn').addEventListener('click', async () => {
     if (!inClaude) { preparePrint(); window.print(); return; }
     const name = `not-defterim-${cur}-yazdir.html`;
@@ -2551,7 +2654,15 @@
   });
 
   /* ---------- Ayarlar: sayfa rengi, belirginlik rengi, öncelik rengi, yazı tipi ---------- */
-  const DEFAULT_SET = { paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', habitOn: '#22a559', habitOff: '#2f6fe0', font: 'Ink Free' };
+  const DEFAULT_SET = { nav: '#1b1b1b', paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', habitOn: '#22a559', habitOff: '#2f6fe0', font: 'Ink Free' };
+  const NAVS   = ['#1b1b1b', '#2b3a55', '#3d2b5c', '#1f4d3a', '#7a2e3a', '#5b4636', '#f5f4dc', '#ffffff'];
+  // menü rengine göre yazı rengi: koyu menüde açık yazı, açık menüde koyu yazı
+  function inkFor(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#f5f4dc';
+    const n = parseInt(m[1], 16), lin = c => { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+    const L = .2126 * lin(n >> 16 & 255) + .7152 * lin(n >> 8 & 255) + .0722 * lin(n & 255);
+    return L > .4 ? '#1b1b1b' : '#f5f4dc';
+  }
   const PAPERS = ['#f5f4dc', '#ffffff', '#f1f0ec', '#fbeef0', '#e9f5ec', '#eaf1fb', '#f0eafb'];
   const SIDES  = ['#f5e8dc', '#f5f4dc', '#ffffff', '#eaf1fb', '#e9f5ec', '#f8e6ee', '#efeafb'];
   const HLS    = ['#bcd8ff', '#f7e27a', '#c8f0c4', '#ffd0dc', '#e3d2ff', '#ffd9b0'];
@@ -2572,6 +2683,8 @@
 
   function applySettings() {
     const s = settings(), root = document.documentElement.style;
+    root.setProperty('--nav', s.nav);
+    root.setProperty('--nav-ink', inkFor(s.nav));
     root.setProperty('--paper', s.paper);
     root.setProperty('--side', s.side);
     root.setProperty('--hl', s.hl);
@@ -2601,6 +2714,7 @@
     box.append(custom);
   }
   function buildSettingsUI() {
+    buildSwatches('navSw', NAVS, 'nav', 'Menü rengi');
     buildSwatches('paperSw', PAPERS, 'paper', 'Sayfa rengi');
     buildSwatches('hlSw', HLS, 'hl', 'Belirginlik rengi');
     buildSwatches('sideSw', SIDES, 'side', 'Yan bölüm rengi');
@@ -3148,7 +3262,67 @@
     $('habitProg').hidden = !total;
     $('habitBar').style.width = total ? (n / total * 100) + '%' : '0';
     $('habitTxt').textContent = `${n}/${total} görev tamamlandı` + (total && n === total ? ' ✓' : '');
+    renderHabitCal();
   }
+
+  /* ---------- Rutin takvimi (habit tracker) ----------
+     Her gün kaçta kaç yapıldığı, rengin koyuluğuyla gösterilir (hepsi yapıldıysa tam renk).
+     Altta her alışkanlığın o aydaki günleri: yapılan günler renkli. */
+  let habMonth = null;   // gösterilen ay (null: açık günün ayı)
+  const habShade = r => `color-mix(in srgb, var(--hab-on) ${Math.round(18 + r * 82)}%, #fff)`;
+  function renderHabitCal() {
+    const real = habits().filter(h => (h.text || '').trim());
+    $('habitCal').hidden = !real.length;
+    if (!real.length) return;
+    const first = habMonth || monthFirst(cur), d0 = fromKey(first), mo = d0.getMonth(), today = toKey(new Date());
+    $('hcTitle').textContent = d0.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+    const doneOn = k => (state.days[k] && state.days[k].habitsDone) || {};
+    const grid = $('hcGrid');
+    grid.textContent = '';
+    for (const w of ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']) grid.append(el('div', { className: 'hc-wd', textContent: w }));
+    const start = weekStart(first), monthDays = [];
+    for (let i = 0; i < 42; i++) {
+      const k = shift(start, i), d = fromKey(k);
+      if (i % 7 === 0 && i > 0 && d.getMonth() !== mo) break;
+      if (d.getMonth() !== mo) { grid.append(el('div', { className: 'hcell out' })); continue; }
+      monthDays.push(k);
+      const dn = doneOn(k), n = real.filter(h => dn[h.id]).length, total = real.length, future = k > today;
+      const cell = el('button', { type: 'button', className: 'hcell' + (future ? ' future' : '') + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') + (n === total ? ' full' : ''),
+        title: `${longDate(k)}: ${n}/${total} yapıldı` }, [el('span', { className: 'hn', textContent: d.getDate() }), el('span', { className: 'hr', textContent: future ? '' : `${n}/${total}` })]);
+      if (n) cell.style.background = habShade(n / total);
+      if (n / total > .55) cell.style.color = '#fff';
+      cell.addEventListener('click', () => { habMonth = first; go(k); });
+      grid.append(cell);
+    }
+    // renk açıklaması
+    const lg = $('hcLegend');
+    lg.textContent = '';
+    lg.append('az');
+    for (const r of [0, .25, .5, .75, 1]) { const i = el('i'); i.style.background = r ? habShade(r) : 'color-mix(in srgb, #fff 55%, transparent)'; lg.append(i); }
+    lg.append('hepsi');
+    // ay özeti ve alışkanlık başına günler
+    const past = monthDays.filter(k => k <= today);
+    let doneAll = 0;
+    const rows = $('hcRows');
+    rows.textContent = '';
+    for (const h of real) {
+      let c = 0;
+      const strip = el('div', { className: 'hc-strip' });
+      for (const k of monthDays) {
+        const on = !!doneOn(k)[h.id];
+        if (on && k <= today) c++;
+        const i = el('i', { className: (on ? 'on' : '') + (k > today ? ' future' : '') + (k === today ? ' today' : ''), title: `${longDate(k)}: ${on ? 'yapıldı' : 'yapılmadı'}` });
+        strip.append(i);
+      }
+      doneAll += c;
+      rows.append(el('div', { className: 'hc-row' }, [el('span', { className: 'hname', textContent: h.text.trim() }),
+        el('span', { className: 'hcount', textContent: `${c}/${past.length} gün` }), strip]));
+    }
+    const possible = past.length * real.length;
+    $('hcSum').textContent = possible ? `Bu ay: ${doneAll}/${possible} görev (%${Math.round(doneAll / possible * 100)})` : 'Bu ay henüz başlamadı';
+  }
+  $('hcPrev').addEventListener('click', () => { habMonth = addMonths(habMonth || monthFirst(cur), -1); renderHabitCal(); });
+  $('hcNext').addEventListener('click', () => { habMonth = addMonths(habMonth || monthFirst(cur), 1); renderHabitCal(); });
   function addHabit(afterId) {
     const H = habits(), h = { id: uid(), text: '' };
     const i = afterId ? H.findIndex(x => x.id === afterId) : -1;
@@ -3329,7 +3503,7 @@
     // üstte günler: adı ve tarihi (11/12)
     for (const k of days) {
       const d = fromKey(k);
-      const btn = el('button', { type: 'button', className: 'cal-dhb' + (k === today ? ' today' : '') + (k === cur ? ' cur' : ''), title: longDate(k) + ' (bu güne git)' }, [
+      const btn = el('button', { type: 'button', className: 'cal-dhb' + (k === today ? ' today' : '') + (k < today ? ' past' : '') + (k === cur ? ' cur' : ''), title: longDate(k) + ' (bu güne git)' }, [
         el('span', { className: 'wd', textContent: d.toLocaleDateString('tr-TR', { weekday: 'short' }) }),
         el('span', { className: 'dt', textContent: `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}` })
       ]);
@@ -3347,7 +3521,7 @@
     grid.append(axis);
     const showNow = days.includes(today);
     for (const k of days) {
-      const col = el('div', { className: 'cal-col' + (k === cur ? ' cur-day' : '') });
+      const col = el('div', { className: 'cal-col' + (k === cur ? ' cur-day' : '') + (k < today ? ' past' : '') });
       col.style.height = CAL_H + 'px';
       col.dataset.k = k;
       const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim() || x.ev.time || x.ev.allDay);
@@ -3406,7 +3580,7 @@
     for (let i = 0; i < 42; i++) {
       const k = shift(start, i), d = fromKey(k);
       if (i % 7 === 0 && i > 0 && d.getMonth() !== m) break;   // ay bitti: boş satır ekleme
-      const cell = el('div', { className: 'mcell' + (d.getMonth() !== m ? ' out' : '') + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') });
+      const cell = el('div', { className: 'mcell' + (d.getMonth() !== m ? ' out' : '') + (k < today ? ' past' : '') + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') });
       cell.dataset.k = k;
       cell.title = longDate(k);
       cell.append(el('span', { className: 'mnum', textContent: d.getDate() }));
@@ -3439,7 +3613,7 @@
         const k = shift(start, i), d = fromKey(k);
         if (d.getMonth() !== mo) { if (k > first) break; g.append(el('span')); continue; }
         const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim());
-        const b = el('button', { type: 'button', className: 'yday' + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') + (items.length ? ' has' : ''),
+        const b = el('button', { type: 'button', className: 'yday' + (k === today ? ' today' : '') + (k < today ? ' past' : '') + (k === cur ? ' cur' : '') + (items.length ? ' has' : ''),
           textContent: d.getDate(), title: longDate(k) + (items.length ? ' · ' + items.map(x => x.ev.name.trim()).join(', ') : '') });
         if (items.length) {
           const dots = el('span', { className: 'dots' });
