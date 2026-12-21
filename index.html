@@ -56,6 +56,12 @@
     box-shadow: 0 0 0 1px #dedcb8, 0 8px 30px rgba(60, 55, 10, .12);
     display: flex;
     flex-direction: column;
+    isolation: isolate;
+  }
+  /* duvar kağıdı: sayfa renginin üstünde, yazıların altında soluk desen */
+  .paper::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: var(--wall, none); opacity: var(--wall-op, .7);
   }
 
   /* Tıklanarak değiştirilebilen alanlar */
@@ -468,6 +474,18 @@
   .set-row > label, .set-row > .lbl { display: block; font-weight: 700; margin-bottom: 6px; }
   .set-row small { display: block; color: var(--ink-soft); font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; margin-top: -3px; margin-bottom: 6px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .wall-opt {
+    display: flex; flex-direction: column; justify-content: flex-end; height: 72px; padding: 0; overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 12px;
+    background-color: var(--paper); background-size: 120px auto;
+  }
+  .wall-opt span { display: block; padding: 2px 4px; font: 600 12.5px "Segoe UI", Arial, sans-serif; background: color-mix(in srgb, #fff 80%, transparent); }
+  .wall-opt[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--hl); }
+  .wall-opt:hover { border-color: var(--ink); }
+  .wall-op { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 14px "Segoe UI", Arial, sans-serif; color: var(--ink-soft); }
+  .wall-op input { flex: 1; accent-color: var(--ink); }
+  .wall-op[hidden] { display: none; }
   .sw {
     width: 32px; height: 32px; border-radius: 50%;
     border: 2.5px solid var(--ink);
@@ -717,7 +735,13 @@
   .mcell:hover { background: color-mix(in srgb, var(--hl) 25%, transparent); }
   .mcell.out { opacity: .45; }
   .mcell.cur { background: color-mix(in srgb, var(--hl) 30%, transparent); }
+  .mtop { display: flex; align-items: center; gap: 3px; }
   .mnum { align-self: flex-start; padding: 0 6px; border-radius: 10px; font: 700 13px "Segoe UI", Arial, sans-serif; }
+  /* aynı gün saatleri çakışan etkinlik var */
+  .mwarn {
+    width: 17px; height: 17px; flex: none; border-radius: 50%; background: var(--red); color: #fff;
+    font: 800 12px/17px Arial, sans-serif; text-align: center;
+  }
   .mcell.today .mnum { background: var(--ink); color: var(--paper); }
   .mchip {
     display: block; width: 100%; padding: 1px 5px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .18);
@@ -828,7 +852,7 @@
   .cal-col.past .cal-ev, .cal-col.past .cal-strip { opacity: .45; filter: saturate(.55); }
   .cal-col.past .cal-ev:hover, .cal-col.past .cal-strip:hover { opacity: .8; }
   .cal-dhb.past { opacity: .5; }
-  .mcell.past > * { opacity: .45; }
+  .mcell.past > :not(.mtop), .mcell.past .mnum { opacity: .45; }
   .mcell.past { background-color: color-mix(in srgb, var(--ink) 4%, transparent); }
   .yday.past { opacity: .4; }
   .cal-area { position: absolute; top: 0; bottom: 0; left: 2px; }
@@ -982,6 +1006,7 @@
   .print-list svg { width: 17px; height: 17px; }
   @media print {
     @page { margin: 12mm; }
+    .paper::before { display: none; }
     /* yalnızca bir görev listesi: başlığı ve maddeleri */
     body.print-one > *:not(#printOne) { display: none !important; }
     body.print-one #printOne { display: block !important; font-size: 18px; }
@@ -1209,6 +1234,12 @@
     <span class="lbl">Menü rengi</span>
     <small>Bilgisayarda en üstteki, telefonda soldaki menü çubuğu. Yazılar renge göre açık ya da koyu olur.</small>
     <div class="swatches" id="navSw"></div>
+  </div>
+  <div class="set-row">
+    <span class="lbl">Duvar kağıdı</span>
+    <small>Sayfanın arkasındaki soluk desen. Sayfa rengiyle birlikte görünür.</small>
+    <div class="walls" id="wallBox"></div>
+    <label class="wall-op" id="wallOpRow">Desen belirginliği <input type="range" id="wallOp" min="15" max="100" step="5" aria-label="Desen belirginliği"></label>
   </div>
   <div class="set-row">
     <span class="lbl">Sayfa rengi</span>
@@ -2654,7 +2685,80 @@
   });
 
   /* ---------- Ayarlar: sayfa rengi, belirginlik rengi, öncelik rengi, yazı tipi ---------- */
-  const DEFAULT_SET = { nav: '#1b1b1b', paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', habitOn: '#22a559', habitOff: '#2f6fe0', font: 'Ink Free' };
+  // Duvar kağıtları: pastel, göz yormayan desenler (sayfa renginin üstüne binen SVG karolar)
+  const WALLS = {
+    flowers: ['Çiçekler', `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'>
+<defs><g id='f'><circle r='5.5' cy='-7.5'/><circle r='5.5' cx='7.1' cy='-2.3'/><circle r='5.5' cx='4.4' cy='6.1'/><circle r='5.5' cx='-4.4' cy='6.1'/><circle r='5.5' cx='-7.1' cy='-2.3'/></g>
+<path id='l' d='M0 0C5-5 12-5 16 0C12 5 5 5 0 0Z'/></defs>
+<g fill='#bfdcb4'><use href='#l' x='42' y='44' transform='rotate(25 42 44)'/><use href='#l' x='128' y='134' transform='rotate(-30 128 134)'/><use href='#l' x='112' y='48' transform='rotate(150 112 48)'/><use href='#l' x='52' y='128' transform='rotate(200 52 128)'/></g>
+<use href='#f' x='34' y='36' fill='#f4b6c8'/><use href='#f' x='122' y='126' fill='#f4b6c8'/>
+<use href='#f' x='120' y='40' fill='#cdb8ec' transform='scale(1)'/><use href='#f' x='44' y='132' fill='#f7c9a6'/>
+<g fill='#f6dc86'><circle cx='34' cy='36' r='3.4'/><circle cx='122' cy='126' r='3.4'/><circle cx='120' cy='40' r='3.4'/><circle cx='44' cy='132' r='3.4'/></g>
+<g fill='#e9c3d4'><circle cx='82' cy='84' r='2.6'/><circle cx='164' cy='82' r='2'/><circle cx='84' cy='166' r='2'/><circle cx='8' cy='92' r='2.4'/></g>
+</svg>`],
+    plants: ['Bitkiler', `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'>
+<defs><path id='l' d='M0 0C6-7 16-7 22 0C16 7 6 7 0 0Z'/>
+<g id='s'><path d='M0 0C4 18 4 36 0 56' fill='none' stroke='#a9cfa4' stroke-width='2' stroke-linecap='round'/>
+<use href='#l' fill='#bfdcb4' transform='translate(2 10) rotate(-35)'/><use href='#l' fill='#a9d1b0' transform='translate(3 20) rotate(210)'/>
+<use href='#l' fill='#bfdcb4' transform='translate(3 32) rotate(-30)'/><use href='#l' fill='#a9d1b0' transform='translate(2 42) rotate(205)'/>
+<use href='#l' fill='#c9e3bd' transform='translate(0 2) rotate(-90) scale(.8)'/></g></defs>
+<use href='#s' x='40' y='22' transform='rotate(-15 40 22)'/>
+<use href='#s' x='140' y='112' transform='rotate(20 140 112)'/>
+<g fill='#d6e9c8'><circle cx='120' cy='40' r='9'/><circle cx='131' cy='47' r='6'/></g>
+<g fill='#cfe3c3' opacity='.9'><circle cx='50' cy='160' r='7'/><circle cx='60' cy='154' r='5'/></g>
+<g fill='#e7d9a8'><circle cx='98' cy='100' r='2.2'/><circle cx='186' cy='22' r='2'/><circle cx='12' cy='110' r='2'/></g>
+</svg>`],
+    koi: ['Koi göleti', `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'>
+<defs><g id='k'><path d='M0 0C10-10 32-11 44 0C32 11 10 10 0 0Z'/><path d='M42 0L56-10L52 0L56 10Z'/><path d='M18-7L26-14L28-6Z'/><path d='M18 7L26 14L28 6Z'/></g></defs>
+<g fill='none' stroke='#bcdcec' stroke-width='1.6'><circle cx='160' cy='60' r='14'/><circle cx='160' cy='60' r='24' opacity='.6'/><circle cx='54' cy='170' r='11'/><circle cx='54' cy='170' r='19' opacity='.6'/></g>
+<use href='#k' fill='#fbe3d2' transform='translate(30 60) rotate(-20)'/>
+<g fill='#f6a77a'><ellipse cx='42' cy='52' rx='5' ry='3.5' transform='rotate(-20 42 52)'/><ellipse cx='56' cy='49' rx='4' ry='3' transform='rotate(-20 56 49)'/></g>
+<use href='#k' fill='#f7b48a' transform='translate(176 150) rotate(160)'/>
+<g fill='#fff4ea'><ellipse cx='160' cy='154' rx='5' ry='3.5' transform='rotate(160 160 154)'/></g>
+<g fill='#bcdcb2'><path d='M120 120a16 16 0 1 0 14 8l-14-8Z'/><path d='M180 196a11 11 0 1 0 10 5l-10-5Z' opacity='.8'/></g>
+<g fill='#f4c4d2'><circle cx='121' cy='112' r='3.2'/></g>
+</svg>`],
+    stars: ['Yıldızlar', `<svg xmlns='http://www.w3.org/2000/svg' width='170' height='170' viewBox='0 0 170 170'>
+<defs><path id='s' d='M0-9L2.6-2.8 9.4-2.8 3.9 1.2 6 7.6 0 3.7-6 7.6-3.9 1.2-9.4-2.8-2.6-2.8Z'/></defs>
+<use href='#s' x='30' y='32' fill='#f3d989'/><use href='#s' x='118' y='118' fill='#f3d989'/>
+<use href='#s' x='126' y='34' fill='#cdb8ec' transform='scale(1)'/><use href='#s' x='40' y='128' fill='#b8d2f2'/>
+<path d='M86 70a14 14 0 1 0 12 20 11 11 0 1 1-12-20Z' fill='#e8d2a0'/>
+<g fill='#d8cdf0'><circle cx='80' cy='22' r='2'/><circle cx='154' cy='86' r='2.4'/><circle cx='12' cy='80' r='1.8'/><circle cx='84' cy='150' r='2.2'/><circle cx='60' cy='94' r='1.5'/></g>
+<g stroke='#f3d989' stroke-width='1.6' stroke-linecap='round'><path d='M150 150v8M146 154h8'/><path d='M66 54v6M63 57h6'/></g>
+</svg>`],
+    code: ['Yazılım', `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='180' viewBox='0 0 220 180'>
+<g font-family='Consolas,Menlo,monospace' font-weight='700'>
+<text x='18' y='38' font-size='22' fill='#a9c6ea'>&lt;/&gt;</text>
+<text x='124' y='52' font-size='22' fill='#c7b6e6'>{ }</text>
+<text x='70' y='100' font-size='14' fill='#a8d5b0'>01101</text>
+<text x='16' y='150' font-size='18' fill='#f2b8c6'>=&gt;</text>
+<text x='150' y='140' font-size='20' fill='#a9c6ea'>;</text>
+<text x='110' y='168' font-size='13' fill='#c7b6e6'>if()</text>
+<text x='178' y='96' font-size='15' fill='#e6cf8f'>#</text>
+</g>
+<g fill='none' stroke='#cfdbe9' stroke-width='1.5' stroke-linecap='round'><path d='M120 18h40M120 26h26'/><path d='M60 122h34M60 130h20'/></g>
+</svg>`],
+    magic: ['Büyü okulu', `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'>
+<defs><path id='s' d='M0-7L2-2 7 0 2 2 0 7-2 2-7 0-2-2Z'/></defs>
+<g transform='translate(30 70) rotate(-40)'><rect x='0' y='-2' width='46' height='4.5' rx='2' fill='#c9ae8c'/><rect x='0' y='-2.6' width='12' height='5.8' rx='2.5' fill='#a98d6b'/></g>
+<use href='#s' x='68' y='38' fill='#f3d989'/><use href='#s' x='76' y='28' fill='#f3d989' transform='scale(1)'/>
+<g transform='translate(140 30)'><path d='M8 0h10v12c8 4 12 10 12 17a17 17 0 0 1-34 0c0-7 4-13 12-17Z' fill='#cdb8ec'/><path d='M-3 32a17 9 0 0 0 33 0' fill='#b49ce0'/><rect x='6' y='-4' width='14' height='5' rx='2' fill='#c9ae8c'/><circle cx='8' cy='26' r='2.2' fill='#fff'/><circle cx='15' cy='32' r='1.5' fill='#fff'/></g>
+<g transform='translate(48 132)'><path d='M22 0L40 44H4Z' fill='#b8c8ee'/><ellipse cx='22' cy='45' rx='28' ry='6' fill='#a7b8e6'/><use href='#s' x='22' y='26' fill='#f3d989' transform='scale(1)'/></g>
+<g transform='translate(156 128)'><rect x='0' y='14' width='12' height='30' rx='2' fill='#f1e4c4'/><path d='M6 0C10 6 10 10 6 13C2 10 2 6 6 0Z' fill='#f6c28b'/></g>
+<path d='M120 104a12 12 0 1 0 10 17 9.5 9.5 0 1 1-10-17Z' fill='#e8d2a0'/>
+<g fill='#d8cdf0'><circle cx='196' cy='92' r='2'/><circle cx='110' cy='196' r='2.2'/><circle cx='16' cy='196' r='1.8'/><circle cx='196' cy='200' r='1.6'/></g>
+<use href='#s' x='204' y='22' fill='#cdb8ec'/><use href='#s' x='100' y='160' fill='#f3d989'/>
+</svg>`],
+    clouds: ['Bulutlar', `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='180' viewBox='0 0 220 180'>
+<defs><path id='c' d='M0 20a12 12 0 0 1 10-14 16 16 0 0 1 30-2 11 11 0 0 1 16 10 9 9 0 0 1-2 18H8A10 10 0 0 1 0 20Z'/></defs>
+<use href='#c' x='20' y='24' fill='#d7e6f6'/><use href='#c' x='130' y='100' fill='#e3dcf4'/>
+<use href='#c' x='150' y='20' fill='#f4dde4' transform='translate(150 20) scale(.6) translate(-150 -20)'/>
+<use href='#c' x='40' y='120' fill='#dcefe2' transform='translate(40 120) scale(.7) translate(-40 -120)'/>
+<g fill='#f1dea0'><circle cx='104' cy='72' r='2.4'/><circle cx='200' cy='160' r='2'/><circle cx='12' cy='96' r='1.8'/></g>
+</svg>`]
+  };
+  const wallUrl = id => WALLS[id] ? `url("data:image/svg+xml,${encodeURIComponent(WALLS[id][1].replace(/\n/g, ''))}")` : 'none';
+  const DEFAULT_SET = { wall: 'none', wallOp: 55, nav: '#1b1b1b', paper: '#f5f4dc', side: '#f5e8dc', hl: '#bcd8ff', prio: '#f7e27a', habitOn: '#22a559', habitOff: '#2f6fe0', font: 'Ink Free' };
   const NAVS   = ['#1b1b1b', '#2b3a55', '#3d2b5c', '#1f4d3a', '#7a2e3a', '#5b4636', '#f5f4dc', '#ffffff'];
   // menü rengine göre yazı rengi: koyu menüde açık yazı, açık menüde koyu yazı
   function inkFor(hex) {
@@ -2683,6 +2787,8 @@
 
   function applySettings() {
     const s = settings(), root = document.documentElement.style;
+    root.setProperty('--wall', wallUrl(s.wall));
+    root.setProperty('--wall-op', String((+s.wallOp || 55) / 100));
     root.setProperty('--nav', s.nav);
     root.setProperty('--nav-ink', inkFor(s.nav));
     root.setProperty('--paper', s.paper);
@@ -2713,7 +2819,22 @@
     custom.addEventListener('change', () => buildSettingsUI());
     box.append(custom);
   }
+  function buildWalls() {
+    const box = $('wallBox'), s = settings();
+    box.textContent = '';
+    for (const [id, name] of [['none', 'Desensiz'], ...Object.entries(WALLS).map(([k, v]) => [k, v[0]])]) {
+      const b = el('button', { type: 'button', className: 'wall-opt', title: name }, [el('span', { textContent: name })]);
+      b.style.backgroundImage = wallUrl(id);
+      b.setAttribute('aria-pressed', String(s.wall === id));
+      b.addEventListener('click', () => setSetting('wall', id));
+      box.append(b);
+    }
+    $('wallOp').value = s.wallOp;
+    $('wallOpRow').hidden = !WALLS[s.wall];
+  }
+  $('wallOp').addEventListener('input', e => setSetting('wallOp', +e.target.value, true));
   function buildSettingsUI() {
+    buildWalls();
     buildSwatches('navSw', NAVS, 'nav', 'Menü rengi');
     buildSwatches('paperSw', PAPERS, 'paper', 'Sayfa rengi');
     buildSwatches('hlSw', HLS, 'hl', 'Belirginlik rengi');
@@ -3441,6 +3562,13 @@
     else if (e < s) e = CAL_END;   // gece yarısını geçiyor: günün sonuna kadar
     return [s, e];
   }
+  // aynı gün saatleri çakışan etkinliklerin adları (tüm gün olanlar sayılmaz)
+  function clashes(items) {
+    const t = items.filter(x => !x.ev.allDay && toMin(x.ev.time) != null).map(x => ({ ev: x.ev, r: evRange(x.ev) })).sort((a, b) => a.r[0] - b.r[0]);
+    const hit = new Set();
+    for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length && t[j].r[0] < t[i].r[1]; j++) { hit.add(t[i].ev); hit.add(t[j].ev); }
+    return [...hit].map(ev => (ev.name || '').trim() || 'adsız');
+  }
   // çakışan etkinlikleri yan yana sütunlara böl
   function layoutDay(items) {
     const out = items.map(item => {
@@ -3583,8 +3711,11 @@
       const cell = el('div', { className: 'mcell' + (d.getMonth() !== m ? ' out' : '') + (k < today ? ' past' : '') + (k === today ? ' today' : '') + (k === cur ? ' cur' : '') });
       cell.dataset.k = k;
       cell.title = longDate(k);
-      cell.append(el('span', { className: 'mnum', textContent: d.getDate() }));
       const items = eventsOn(k, reps).filter(x => (x.ev.name || '').trim() || x.ev.time || x.ev.allDay);
+      const top = el('div', { className: 'mtop' }, [el('span', { className: 'mnum', textContent: d.getDate() })]);
+      const clash = clashes(items);
+      if (clash.length) top.append(el('span', { className: 'mwarn', textContent: '!', title: 'Saatleri çakışan etkinlikler: ' + clash.join(', ') }));
+      cell.append(top);
       for (const item of items.slice(0, 3)) {
         const { ev } = item;
         const chip = el('button', { type: 'button', className: 'mchip', title: evTitle(ev) },
