@@ -5,7 +5,7 @@
 //
 // Yeni bir sürüm yayınlarken CACHE adındaki sayıyı bir artır (v1 → v2);
 // böylece eski kayıt silinir ve herkes yeni dosyaları alır.
-const CACHE = 'not-defterim-v7';
+const CACHE = 'not-defterim-v8';
 const CORE = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const SDK_FILES = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => SDK + f);
@@ -36,7 +36,9 @@ self.addEventListener('fetch', event => {
   if (req.mode === 'navigate' || (url.origin === location.origin && url.pathname.endsWith('/index.html'))) {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(req);
+        // tarayıcının kendi önbelleğini atla: her açılışta sitedeki en yeni sürüm gelsin
+        const fresh = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+        if (!fresh.ok) throw new Error('sayfa alınamadı');
         const cache = await caches.open(CACHE);
         cache.put('./index.html', fresh.clone());
         return fresh;
