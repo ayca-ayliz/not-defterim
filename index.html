@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- Telefonda Ink Free yok: el yazısı görünümü için yedek yazı tipi (internet yoksa sessizce atlanır) -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Lora:wght@400;700&family=Nunito:wght@400;700&family=Patrick+Hand&family=Quicksand:wght@400;700&family=Space+Mono:wght@400;700&display=swap">
 <style>
   :root {
     /* Bu üç renk ve yazı tipi "ayarlar" penceresinden değiştirilir */
@@ -474,6 +474,30 @@
   .set-row > label, .set-row > .lbl { display: block; font-weight: 700; margin-bottom: 6px; }
   .set-row small { display: block; color: var(--ink-soft); font-size: 14px; font-family: "Segoe UI", Arial, sans-serif; margin-top: -3px; margin-bottom: 6px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .tc-wrap { position: relative; }
+  .theme-card { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 0; text-align: left; }
+  .tc-page {
+    display: flex; flex-direction: column; height: 78px; overflow: hidden; border-radius: 12px;
+    border: 2px solid color-mix(in srgb, var(--ink) 22%, transparent); background-size: 110px auto;
+  }
+  .theme-card[aria-pressed="true"] .tc-page { border-color: var(--ink); box-shadow: 0 0 0 3px var(--hl); }
+  .theme-card:hover .tc-page { border-color: var(--ink); }
+  .tc-nav { height: 12px; flex: none; }
+  .tc-body { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; }
+  .tc-aa { font-size: 24px; font-weight: 700; color: #1b1b1b; line-height: 1; }
+  .tc-box { display: flex; gap: 3px; padding: 6px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+  .tc-box i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .15); }
+  .tc-name { font: 600 13px "Segoe UI", Arial, sans-serif; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc-tag, .tc-del {
+    position: absolute; top: 16px; right: 5px; font: 600 10.5px "Segoe UI", Arial, sans-serif;
+    padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, #fff 85%, transparent); color: var(--ink-soft);
+  }
+  .tc-del { font-size: 12px; color: var(--red); border: 1px solid var(--red); }
+  .tc-del.confirm { background: var(--red); color: #fff; }
+  .theme-save { flex-wrap: wrap; }
+  .theme-save input { flex: 1 1 170px; min-width: 0; }
+  .theme-save button { white-space: nowrap; }
   .walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
   .wall-opt {
     display: flex; flex-direction: column; justify-content: flex-end; height: 72px; padding: 0; overflow: hidden;
@@ -1230,6 +1254,15 @@
 
 <dialog id="settings" aria-labelledby="setTitle">
   <h2 id="setTitle">Ayarlar</h2>
+  <div class="set-row">
+    <span class="lbl">Temalarım</span>
+    <small>Bir temaya tıklayınca renkler, duvar kağıdı ve yazı tipi birlikte değişir. Aşağıdan kendi ayarladığın görünümü bir adla arşive kaydedebilirsin.</small>
+    <div class="themes" id="themeBox"></div>
+    <form class="catadd theme-save" id="themeForm">
+      <input id="themeName" placeholder="Tema adı (ör. Sınav haftası)" maxlength="30" aria-label="Yeni tema adı">
+      <button type="submit">Şu anki görünümü kaydet</button>
+    </form>
+  </div>
   <div class="set-row">
     <span class="lbl">Menü rengi</span>
     <small>Bilgisayarda en üstteki, telefonda soldaki menü çubuğu. Yazılar renge göre açık ya da koyu olur.</small>
@@ -2781,8 +2814,81 @@
     ['Calibri', 'Modern (Calibri)'],
     ['Georgia', 'Kitap (Georgia)'],
     ['Times New Roman', 'Klasik (Times New Roman)'],
-    ['Consolas', 'Daktilo (Consolas)']
+    ['Consolas', 'Daktilo (Consolas)'],
+    // internetten gelen yazı tipleri: telefonda da aynı görünür
+    ['Caveat', 'El yazısı 3 (Caveat)'],
+    ['Patrick Hand', 'Kalem (Patrick Hand)'],
+    ['Nunito', 'Yumuşak (Nunito)'],
+    ['Quicksand', 'İnce yuvarlak (Quicksand)'],
+    ['Lora', 'Zarif kitap (Lora)'],
+    ['Space Mono', 'Kodcu (Space Mono)']
   ];
+
+  /* ---------- Tema arşivi ----------
+     Renkler + duvar kağıdı + yazı tipi bir "tema" olarak saklanır; tek tıkla geri gelir.
+     Örnek temalar sabittir, kullanıcının kaydettikleri state.themes içinde (cihazlar arasında eşitlenir). */
+  const THEME_KEYS = ['wall', 'wallOp', 'nav', 'paper', 'side', 'hl', 'prio', 'habitOn', 'habitOff', 'font'];
+  const SAMPLE_THEMES = [
+    { id: 'ornek-sakura', name: 'Sakura', s: { wall: 'flowers', wallOp: 50, nav: '#8a4b5c', paper: '#fbeef0', side: '#ffffff', hl: '#ffd0dc', prio: '#f7c9a6', habitOn: '#e0708a', habitOff: '#c9b8be', font: 'Caveat' } },
+    { id: 'ornek-orman', name: 'Orman', s: { wall: 'plants', wallOp: 55, nav: '#1f4d3a', paper: '#eef5e6', side: '#fbfdf7', hl: '#c8f0c4', prio: '#f7e27a', habitOn: '#2f8f5b', habitOff: '#a3ab9a', font: 'Nunito' } },
+    { id: 'ornek-koi', name: 'Koi göleti', s: { wall: 'koi', wallOp: 55, nav: '#2b4a66', paper: '#eaf3f8', side: '#fffaf3', hl: '#bfe0ef', prio: '#ffd9b0', habitOn: '#f08c2e', habitOff: '#8fb3c9', font: 'Quicksand' } },
+    { id: 'ornek-gece', name: 'Gece yıldızları', s: { wall: 'stars', wallOp: 60, nav: '#2a2346', paper: '#eeeaf8', side: '#faf8ff', hl: '#e3d2ff', prio: '#f3d989', habitOn: '#8b4fd8', habitOff: '#b3abc9', font: 'Patrick Hand' } },
+    { id: 'ornek-kod', name: 'Kodlama', s: { wall: 'code', wallOp: 45, nav: '#22272e', paper: '#f1f3f5', side: '#ffffff', hl: '#c9dcf7', prio: '#c8f0c4', habitOn: '#2f6fe0', habitOff: '#9aa4af', font: 'Space Mono' } },
+    { id: 'ornek-buyu', name: 'Büyü okulu', s: { wall: 'magic', wallOp: 50, nav: '#4a2c2a', paper: '#f6f0e1', side: '#fffaf0', hl: '#f1d9a6', prio: '#e3d2ff', habitOn: '#7a3b8f', habitOff: '#b9a88c', font: 'Lora' } }
+  ];
+  const themes = () => (state.themes = Array.isArray(state.themes) ? state.themes : []);
+  const themeOf = () => { const s = settings(), t = {}; for (const k of THEME_KEYS) t[k] = s[k]; return t; };
+  const sameTheme = (a, b) => THEME_KEYS.every(k => String(a[k]).toLowerCase() === String(b[k]).toLowerCase());
+  function applyTheme(t) {
+    Object.assign(settings(), t.s);
+    applySettings(); save(); buildSettingsUI();
+    status(`"${t.name}" teması uygulandı ✓`);
+  }
+  function themeCard(t, own) {
+    const v = Object.assign({}, DEFAULT_SET, t.s), now = themeOf();
+    const page = el('span', { className: 'tc-page' }, [
+      el('span', { className: 'tc-nav' }),
+      el('span', { className: 'tc-body' }, [
+        el('span', { className: 'tc-aa', textContent: 'Aa' }),
+        el('span', { className: 'tc-box' }, [el('i'), el('i'), el('i')])
+      ])
+    ]);
+    page.style.backgroundColor = v.paper;
+    page.style.backgroundImage = wallUrl(v.wall);
+    page.querySelector('.tc-nav').style.background = v.nav;
+    page.querySelector('.tc-aa').style.fontFamily = `"${v.font}", cursive`;
+    page.querySelector('.tc-box').style.background = v.side;
+    [v.hl, v.prio, v.habitOn].forEach((c, i) => { page.querySelectorAll('.tc-box i')[i].style.background = c; });
+    const b = el('button', { type: 'button', className: 'theme-card', title: `${t.name} temasını uygula` }, [page, el('span', { className: 'tc-name', textContent: t.name })]);
+    b.setAttribute('aria-pressed', String(sameTheme(v, now)));
+    b.addEventListener('click', () => applyTheme(t));
+    const wrap = el('div', { className: 'tc-wrap' }, [b]);
+    if (own) {
+      const del = el('button', { type: 'button', className: 'tc-del', textContent: '✕', title: 'Bu temayı arşivden sil' });
+      del.setAttribute('aria-label', `${t.name} temasını sil`);
+      del.addEventListener('click', () => {
+        if (!del.classList.contains('confirm')) { del.classList.add('confirm'); del.textContent = 'sil?'; setTimeout(() => { del.classList.remove('confirm'); del.textContent = '✕'; }, 3500); return; }
+        state.themes = themes().filter(x => x !== t); save(); buildThemes();
+      });
+      wrap.append(del);
+    } else wrap.append(el('span', { className: 'tc-tag', textContent: 'örnek' }));
+    return wrap;
+  }
+  function buildThemes() {
+    const box = $('themeBox');
+    box.textContent = '';
+    for (const t of themes()) box.append(themeCard(t, true));
+    for (const t of SAMPLE_THEMES) box.append(themeCard(t, false));
+  }
+  $('themeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = $('themeName'), name = inp.value.trim() || `Temam ${themes().length + 1}`;
+    const same = themes().find(x => x.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'));
+    if (same) same.s = themeOf();   // aynı adla kaydedince günceller
+    else themes().unshift({ id: uid(), name, s: themeOf() });
+    inp.value = ''; save(); buildThemes();
+    status(`"${name}" teması arşive kaydedildi ✓`);
+  });
   const settings = () => (state.settings = Object.assign({}, DEFAULT_SET, state.settings || {}));
 
   function applySettings() {
@@ -2834,6 +2940,7 @@
   }
   $('wallOp').addEventListener('input', e => setSetting('wallOp', +e.target.value, true));
   function buildSettingsUI() {
+    buildThemes();
     buildWalls();
     buildSwatches('navSw', NAVS, 'nav', 'Menü rengi');
     buildSwatches('paperSw', PAPERS, 'paper', 'Sayfa rengi');
@@ -2932,7 +3039,7 @@
     return r;
   }
   const metaOf = s => ({ categories: s.categories || [], added: s.added || {}, taskLists: s.taskLists || [], settings: s.settings || null,
-    habits: s.habits || [], eventCats: s.eventCats });
+    habits: s.habits || [], eventCats: s.eventCats, themes: s.themes || [] });
   function mergeMeta(n, o) {
     const seen = new Set(n.categories.map(c => c.toLocaleLowerCase('tr')));
     return {
@@ -2941,7 +3048,8 @@
       taskLists: mergeList(n.taskLists, o.taskLists),
       habits: mergeList(n.habits || [], o.habits || []),
       eventCats: n.eventCats && o.eventCats ? mergeList(n.eventCats, o.eventCats) : (n.eventCats || o.eventCats),
-      settings: n.settings || o.settings
+      settings: n.settings || o.settings,
+      themes: mergeList(n.themes || [], o.themes || [])
     };
   }
   // newer: öncelikli taraf (yedek yüklerken açık olan defter)
