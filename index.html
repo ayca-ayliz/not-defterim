@@ -437,6 +437,64 @@
     font-size: 23px; font-weight: 700;
   }
 
+  /* ---------- Çizim notları ---------- */
+  .notes .sec-head { gap: 12px; }
+  .note-seg button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 14px; font-size: 15px; }
+  .draw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--purple); }
+  .draw-dot[hidden] { display: none; }
+  .notes.draw-mode > textarea, .notes.draw-mode > .carried-notes, .notes.draw-mode > .notes-off { display: none !important; }
+  #drawPrint { display: none; }
+  .draw[hidden] { display: none; }
+  .draw-bar {
+    position: sticky; top: 56px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding: 8px 10px; margin-bottom: 10px; border-radius: 14px; background: var(--side);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .12); font-family: "Segoe UI", Arial, sans-serif; letter-spacing: normal; word-spacing: normal;
+  }
+  .dgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .dtool { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--ink); }
+  .dtool svg { width: 22px; height: 22px; }
+  .dtool:hover { background: var(--hl); }
+  .dtool[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .dcol { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(0, 0, 0, .25); }
+  .dcol[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--side), 0 0 0 4px var(--ink); }
+  .dcolors input[type="color"] { width: 30px; height: 28px; padding: 0; border: 1.5px dashed var(--ink-soft); border-radius: 8px; background: none; cursor: pointer; }
+  .dsliders { gap: 6px 12px; }
+  .dslider { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+  .dslider input { width: 96px; accent-color: var(--ink); }
+  .dslider b { min-width: 34px; font-size: 13px; color: var(--ink); }
+  .dprev-box { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: #fff; border: 1px solid rgba(0, 0, 0, .12); }
+  .dbtn { padding: 5px 10px; border-radius: 9px; border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .dbtn:hover:not(:disabled) { background: var(--hl); }
+  .dbtn:disabled { opacity: .4; cursor: default; }
+  .dbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .dbtn.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+  .dbtn.danger.confirm { background: var(--red); color: #fff; }
+  #dUndo, #dRedo { font-size: 18px; padding: 2px 10px; }
+  .dbg { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-soft); }
+  .dbg select { font-size: 14px; border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 8px; padding: 3px 4px; background: #fff; color: var(--ink); }
+  .draw-sheet {
+    position: relative; width: 100%; border-radius: 12px; overflow: hidden;
+    background-color: color-mix(in srgb, var(--paper) 35%, #fff);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 15%, transparent), 0 6px 20px rgba(0, 0, 0, .08);
+    --gap: 40px;
+  }
+  .draw-sheet[data-bg="lined"] { background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--gap) - 1px), rgba(47, 111, 224, .22) calc(var(--gap) - 1px) var(--gap)); }
+  .draw-sheet[data-bg="grid"] {
+    background-image: linear-gradient(rgba(27, 27, 27, .1) 1px, transparent 1px), linear-gradient(90deg, rgba(27, 27, 27, .1) 1px, transparent 1px);
+    background-size: var(--gap) var(--gap);
+  }
+  .draw-sheet[data-bg="dots"] { background-image: radial-gradient(circle, rgba(0, 0, 0, .25) 1.3px, transparent 1.8px); background-size: var(--gap) var(--gap); }
+  .draw-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #drawLive { touch-action: none; cursor: crosshair; }
+  .draw-sheet[data-tool="erase"] #drawLive { cursor: cell; }
+  .draw-sheet.pan #drawLive { touch-action: pan-x pan-y; cursor: grab; }
+  .draw-hint { font-size: 14px; margin-top: 8px; }
+  @media (max-width: 760px) {
+    .draw-bar { top: 0; gap: 6px 10px; padding: 6px; }
+    .dtool { width: 32px; height: 32px; }
+    .dslider input { width: 76px; }
+  }
+
   /* ---------- Gün sonu notları ---------- */
   .notes { margin-top: 34px; flex: 1; display: flex; flex-direction: column; }
   .notes .sec-head { justify-content: flex-start; margin-bottom: 4px; }
@@ -1096,6 +1154,8 @@
     .ev, .shop-item, .exp { break-inside: avoid; }
     .notes { margin-top: 20px; }
     .notes textarea { display: none; }
+    .draw, .note-seg { display: none !important; }
+    #drawPrint[src] { display: block; width: 100%; margin-top: 12px; border: 1px solid #ccc; }
     #notesPrint { display: block; white-space: pre-wrap; font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; }
     .notes.empty { display: none; }
     .task-count { background: none; color: #000; border: 1.5px solid #000; }
@@ -1201,11 +1261,48 @@
       <span class="pencil" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19l-5 1z"/><path d="M14 6l4 4"/></svg>
       </span>
+      <div class="seg note-seg" id="noteMode" role="group" aria-label="Not biçimi">
+        <button type="button" data-mode="text">Yazı</button>
+        <button type="button" data-mode="draw">Çizim<span class="draw-dot" id="drawCount" title="Bu günün çizimi var" hidden></span></button>
+      </div>
     </div>
     <p class="notes-off" id="notesOff" hidden>Bu günün notları sonraki günlere devredilmiyor. <button type="button" id="notesOn">yeniden devret</button></p>
     <div class="carried-notes" id="carriedNotes" hidden></div>
     <textarea id="notes" placeholder="Günlük notlar ve yarın için planlar…" spellcheck="false" aria-label="Gün sonu notları"></textarea>
     <div id="notesPrint" aria-hidden="true"></div>
+    <div class="draw" id="drawPanel" hidden>
+      <div class="draw-bar" role="toolbar" aria-label="Çizim araçları">
+        <div class="dgroup dtools" id="dTools" role="group" aria-label="Kalem biçimi"></div>
+        <div class="dgroup dcolors" id="dColors" role="group" aria-label="Kalem rengi"></div>
+        <div class="dgroup dsliders">
+          <span class="dprev-box"><span class="dprev" id="dPreview" aria-hidden="true"></span></span>
+          <label class="dslider">Kalınlık <input type="range" id="dSize" min="1" max="80" step="1"><b id="dSizeV"></b></label>
+          <label class="dslider">Opaklık <input type="range" id="dAlpha" min="5" max="100" step="5"><b id="dAlphaV"></b></label>
+        </div>
+        <div class="dgroup dactions">
+          <button type="button" class="dbtn" id="dUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al">↶</button>
+          <button type="button" class="dbtn" id="dRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele">↷</button>
+          <button type="button" class="dbtn" id="dPan" title="Kaydır: çizmeden sayfayı parmakla kaydır" aria-pressed="false">✋ Kaydır</button>
+          <label class="dbg">Kâğıt
+            <select id="dBg" aria-label="Kâğıt deseni">
+              <option value="lined">Çizgili</option>
+              <option value="grid">Kareli</option>
+              <option value="dots">Noktalı</option>
+              <option value="blank">Düz</option>
+            </select>
+          </label>
+          <button type="button" class="dbtn" id="dMore" title="Sayfayı aşağı doğru uzat">+ Sayfa</button>
+          <button type="button" class="dbtn" id="dSave" title="Çizimi resim (PNG) olarak indir">⬇ Resim</button>
+          <button type="button" class="dbtn danger" id="dClear" title="Bu günün çizimini temizle">Temizle</button>
+        </div>
+      </div>
+      <div class="draw-sheet" id="drawSheet" data-bg="lined">
+        <canvas id="drawBase" aria-hidden="true"></canvas>
+        <canvas id="drawLive" aria-label="Çizim alanı"></canvas>
+      </div>
+      <p class="hint draw-hint">Fareyle, parmağınla ya da kalemle çiz. Kalemde bastırdıkça çizgi kalınlaşır. Telefonda sayfayı kaydırmak için "✋ Kaydır"ı aç. Şekillerde Shift'e basılı tutarsan çizgi düz olur.</p>
+    </div>
+    <img id="drawPrint" alt="Çizim notu">
   </section>
   </section>
 
@@ -1433,7 +1530,8 @@
   }
   const isEmpty = d => !d.title && !d.notes && !(d.tasks || []).length &&
     !(d.expenses || []).length && !(d.events || []).length && !(d.shopping || []).length &&
-    !Object.values(d.sections || {}).some(Boolean) && !Object.values(d.habitsDone || {}).some(Boolean);
+    !Object.values(d.sections || {}).some(Boolean) && !Object.values(d.habitsDone || {}).some(Boolean) &&
+    !((d.drawing || {}).strokes || []).length;
 
   let timer;
   function writeNow() {
@@ -2658,7 +2756,8 @@
     closeDayMenu(); hideCarryMsg();
     const notes = (day().notes || '').trim();
     $('notesPrint').textContent = notes;
-    document.querySelector('.notes').classList.toggle('empty', !notes && $('carriedNotes').hidden);
+    const hasDraw = prepareDrawPrint();
+    document.querySelector('.notes').classList.toggle('empty', !notes && $('carriedNotes').hidden && !hasDraw);
   }
   window.addEventListener('beforeprint', preparePrint);   // Ctrl+P ile yazdırınca da çalışır
 
@@ -3093,6 +3192,12 @@
     r.title = n.title || o.title || '';
     r.notes = mergeText(n.notes || '', o.notes || '');
     r.habitsDone = Object.assign({}, o.habitsDone, n.habitsDone);
+    if (n.drawing && o.drawing) {   // iki cihazda çizilenler birleşir
+      r.drawing = Object.assign({}, o.drawing, n.drawing, {
+        h: Math.max(n.drawing.h || 0, o.drawing.h || 0),
+        strokes: mergeList(n.drawing.strokes || [], o.drawing.strokes || [])
+      });
+    }
     r.sections = {};
     for (const s of new Set([...Object.keys(o.sections || {}), ...Object.keys(n.sections || {})])) {
       r.sections[s] = !!((n.sections || {})[s] || (o.sections || {})[s]);
@@ -4176,13 +4281,427 @@
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     closeCalPop(); closeTimePick(); closeDatePick(); closeDayMenu(); closeMoveMenu();
     if (v === 'calendar') { calWeek = null; renderCalendar(); }   // görünür olunca şu anki saate kaydır
+    if (v === 'notes') renderDraw();   // çizim alanı görünür olunca boyutlansın
   }
   for (const t of document.querySelectorAll('.tab[data-view]')) {
     t.addEventListener('click', () => { showView(t.dataset.view); scrollTo(0, 0); });
   }
   window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
-  function renderAll() { applySettings(); renderHeader(); renderTasks(); renderCats(); renderHabits(); renderUpcoming(); renderSide(); renderCalendar(); }
+  /* ---------- Çizim notları ----------
+     Her günün çizimi o günün kaydında vektör olarak durur: day.drawing = { bg, h, strokes: [...] }.
+     Çizgi: { id, t: kalem biçimi, c: renk, w: kalınlık, a: opaklık (%), p: [x, y, x, y, ...], pr: basınç var mı }.
+     Koordinatlar 1000 birim genişliğindeki bir sayfaya göredir; ekran ne olursa olsun aynı görünür. */
+  const DRAW_W = 1000, DRAW_H0 = 1300, DRAW_ADD = 700;
+  const DTOOLS = {
+    pen: { name: 'Kalem', w: 4, a: 100 },
+    marker: { name: 'Keçeli kalem (düz uç)', w: 9, a: 100 },
+    hl: { name: 'Fosforlu kalem', w: 26, a: 40 },
+    calli: { name: 'Kaligrafi kalemi', w: 14, a: 100 },
+    dash: { name: 'Kesik çizgi', w: 4, a: 100 },
+    line: { name: 'Düz çizgi', w: 4, a: 100 },
+    arrow: { name: 'Ok', w: 4, a: 100 },
+    rect: { name: 'Dikdörtgen', w: 4, a: 100 },
+    ellipse: { name: 'Daire / elips', w: 4, a: 100 },
+    erase: { name: 'Silgi', w: 30, a: 100 }
+  };
+  const DICONS = {
+    pen: '<path d="M4 20l1.2-4.6L15.6 5a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M13.5 7l3.5 3.5"/>',
+    marker: '<path d="M7 17l-3 3h5l1.5-1.5"/><path d="M9 15l7.5-10.5a1.8 1.8 0 0 1 2.7-.2l.5.5a1.8 1.8 0 0 1-.2 2.7L9 15z"/><path d="M7.5 13.5l3 3"/>',
+    hl: '<path d="M3 21h8" stroke-width="3" opacity=".45"/><path d="M8 16l-2-2 9-9 4 4-9 9z"/><path d="M6 14l-1.5 4.5L9 17"/>',
+    calli: '<path d="M12 3l5 6-5 12-5-12z"/><path d="M12 9v5"/><circle cx="12" cy="9" r="1"/>',
+    dash: '<path d="M4 20l3-3M9.5 14.5l3-3M15 9l2-2M19 5l1-1"/>',
+    line: '<path d="M5 19L19 5"/>',
+    arrow: '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>',
+    rect: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>',
+    ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
+    erase: '<path d="M8 20h12"/><path d="M5.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 19H8.5z"/><path d="M9.5 11.5l5 5"/>'
+  };
+  const SHAPES = new Set(['line', 'arrow', 'rect', 'ellipse']);
+  const DCOLORS = ['#1b1b1b', '#6b7080', '#2f6fe0', '#1fa2c7', '#22a559', '#e5484d', '#f08c2e', '#f7d23e', '#f4a6c0', '#8b4fd8', '#ffffff'];
+  const DPREF_KEY = 'notdefterim.draw', NOTEMODE_KEY = 'notdefterim.notemode';
+  let pen = (() => {
+    try { const v = JSON.parse(localStorage.getItem(DPREF_KEY)); if (v && DTOOLS[v.tool]) return Object.assign({ size: {}, alpha: {} }, v); } catch (e) { /* yoksa varsayılan */ }
+    return { tool: 'pen', color: '#1b1b1b', size: {}, alpha: {}, bg: 'lined' };
+  })();
+  const saveDp = () => { try { localStorage.setItem(DPREF_KEY, JSON.stringify(pen)); } catch (e) { /* önemli değil */ } };
+  const dSize = t => pen.size[t] != null ? pen.size[t] : DTOOLS[t].w;
+  const dAlpha = t => pen.alpha[t] != null ? pen.alpha[t] : DTOOLS[t].a;
+  let noteMode = (() => { try { return localStorage.getItem(NOTEMODE_KEY) === 'draw' ? 'draw' : 'text'; } catch (e) { return 'text'; } })();
+  let panMode = false, drawKey = null, stroke = null, snap = null, rafId = 0, scale = 1, dpr = 1;
+  const hist = { undo: [], redo: [] };
+  const peekDrawing = () => {
+    const d = state.days[cur] && state.days[cur].drawing;
+    return d && Array.isArray(d.strokes) ? d : { bg: pen.bg || 'lined', h: DRAW_H0, strokes: [] };
+  };
+  // yazınca günü oluşturur (boş günler kaydedilmesin diye yalnızca çizerken çağrılır)
+  function drawing() {
+    const d = day();
+    if (!d.drawing || !Array.isArray(d.drawing.strokes)) d.drawing = { bg: pen.bg || 'lined', h: DRAW_H0, strokes: [] };
+    return d.drawing;
+  }
+  const dBase = $('drawBase'), dLive = $('drawLive'), dSheet = $('drawSheet');
+
+  /* -- çizgiyi çizme -- */
+  function paintStroke(ctx, s) {
+    const p = s.p, t = s.t, w = s.w;
+    if (SHAPES.has(t)) {
+      if (p.length < 4) return;
+      const [x1, y1, x2, y2] = p;
+      ctx.beginPath();
+      if (t === 'rect') ctx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      else if (t === 'ellipse') ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, Math.PI * 2);
+      else {
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+        if (t === 'arrow') {
+          const ang = Math.atan2(y2 - y1, x2 - x1), L = Math.max(14, w * 3.2);
+          for (const d of [-0.45, 0.45]) { ctx.moveTo(x2, y2); ctx.lineTo(x2 - L * Math.cos(ang + d), y2 - L * Math.sin(ang + d)); }
+        }
+      }
+      ctx.stroke();
+      return;
+    }
+    const st = s.pr ? 3 : 2, n = Math.floor(p.length / st);
+    if (!n) return;
+    if (n === 1) {   // tek dokunuş: nokta
+      ctx.beginPath();
+      if (t === 'marker' || t === 'hl') ctx.rect(p[0] - w / 2, p[1] - w / 2, w, w);
+      else ctx.arc(p[0], p[1], (t === 'calli' ? w / 3 : w / 2) * (s.pr ? 0.3 + p[2] : 1), 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    if (t === 'calli') {   // yassı uç: 45° açıyla tutulmuş kalem, yöne göre ince-kalın
+      const nx = Math.cos(-Math.PI / 4) * w / 2, ny = Math.sin(-Math.PI / 4) * w / 2;
+      for (let i = 1; i < n; i++) {
+        const ax = p[(i - 1) * st], ay = p[(i - 1) * st + 1], bx = p[i * st], by = p[i * st + 1];
+        ctx.beginPath();
+        ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(bx + nx, by + ny); ctx.lineTo(bx - nx, by - ny); ctx.lineTo(ax - nx, ay - ny);
+        ctx.closePath(); ctx.fill();
+        ctx.lineWidth = 1; ctx.stroke();
+      }
+      return;
+    }
+    if (s.pr) {   // kalem basıncı: her parça kendi kalınlığında
+      for (let i = 1; i < n; i++) {
+        ctx.beginPath();
+        ctx.lineWidth = w * (0.25 + 0.95 * (p[(i - 1) * 3 + 2] + p[i * 3 + 2]) / 2);
+        ctx.moveTo(p[(i - 1) * 3], p[(i - 1) * 3 + 1]); ctx.lineTo(p[i * 3], p[i * 3 + 1]);
+        ctx.stroke();
+      }
+      return;
+    }
+    // yumuşak çizgi: noktaların orta noktalarından geçen eğri
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    for (let i = 1; i < n - 1; i++) {
+      const x = p[i * 2], y = p[i * 2 + 1];
+      ctx.quadraticCurveTo(x, y, (x + p[i * 2 + 2]) / 2, (y + p[i * 2 + 3]) / 2);
+    }
+    ctx.lineTo(p[(n - 1) * 2], p[(n - 1) * 2 + 1]);
+    ctx.stroke();
+  }
+  let scratch = null;
+  function drawStroke(ctx, s, k) {
+    const t = s.t;
+    ctx.save();
+    ctx.globalCompositeOperation = t === 'erase' ? 'destination-out' : t === 'hl' ? 'multiply' : 'source-over';
+    ctx.strokeStyle = ctx.fillStyle = s.c;
+    ctx.lineWidth = s.w;
+    ctx.lineCap = t === 'marker' || t === 'hl' ? 'square' : 'round';
+    ctx.lineJoin = t === 'rect' ? 'miter' : 'round';
+    if (t === 'dash') ctx.setLineDash([s.w * 2.6, s.w * 2.2]);
+    const alpha = t === 'erase' ? 1 : Math.max(0.05, Math.min(1, (s.a || 100) / 100));
+    if (alpha < 1 && (t === 'calli' || s.pr)) {
+      // parça parça çizilenler: önce tam renkle ayrı bir yüzeye, sonra bir kerede saydam olarak
+      const c = ctx.canvas;
+      if (!scratch) scratch = document.createElement('canvas');
+      if (scratch.width !== c.width || scratch.height !== c.height) { scratch.width = c.width; scratch.height = c.height; }
+      const sc = scratch.getContext('2d');
+      sc.setTransform(1, 0, 0, 1, 0, 0); sc.clearRect(0, 0, c.width, c.height);
+      sc.setTransform(k, 0, 0, k, 0, 0);
+      sc.strokeStyle = sc.fillStyle = s.c; sc.lineCap = 'round'; sc.lineJoin = 'round'; sc.lineWidth = s.w;
+      paintStroke(sc, s);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(scratch, 0, 0);
+    } else {
+      ctx.globalAlpha = alpha;
+      paintStroke(ctx, s);
+    }
+    ctx.restore();
+  }
+  function clearCtx(c) { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); return x; }
+  function redrawDraw() {
+    const ctx = clearCtx(dBase), k = scale * dpr;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    for (const s of peekDrawing().strokes) drawStroke(ctx, s, k);
+    clearCtx(dLive);
+  }
+  function sizeDraw() {
+    if (noteMode !== 'draw' || view !== 'notes') return;
+    const dr = peekDrawing(), cw = dSheet.clientWidth;
+    if (!cw) return;
+    scale = cw / DRAW_W;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const h = Math.round(dr.h * scale);
+    dSheet.style.height = h + 'px';
+    dSheet.dataset.bg = dr.bg || 'lined';
+    dSheet.style.setProperty('--gap', (40 * scale) + 'px');
+    for (const c of [dBase, dLive]) {
+      const W = Math.round(cw * dpr), H = Math.round(h * dpr);
+      if (c.width !== W) c.width = W;
+      if (c.height !== H) c.height = H;
+    }
+    redrawDraw();
+  }
+
+  /* -- parmak, fare, kalem -- */
+  function ptFrom(e) {
+    const r = dLive.getBoundingClientRect();
+    return [Math.round((e.clientX - r.left) / scale * 10) / 10, Math.round((e.clientY - r.top) / scale * 10) / 10];
+  }
+  function addPt(e) {
+    const s = stroke, [x, y] = ptFrom(e);
+    if (SHAPES.has(s.t)) {
+      if (s.p.length < 4) s.p = [x, y, x, y];
+      else { s.p[2] = x; s.p[3] = y; }
+      if (e.shiftKey && s.t !== 'ellipse' && s.t !== 'rect') {   // Shift: yatay/dikey/45°
+        const dx = x - s.p[0], dy = y - s.p[1], a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, L = Math.hypot(dx, dy);
+        s.p[2] = Math.round(s.p[0] + L * Math.cos(a)); s.p[3] = Math.round(s.p[1] + L * Math.sin(a));
+      }
+      return;
+    }
+    const st = s.pr ? 3 : 2, n = s.p.length;
+    if (n >= st && Math.hypot(x - s.p[n - st], y - s.p[n - st + 1]) < 1.2) return;   // çok yakın noktaları atla
+    s.p.push(x, y);
+    if (s.pr) s.p.push(Math.round((e.pressure || 0.5) * 100) / 100);
+  }
+  function renderLive() {
+    rafId = 0;
+    if (!stroke) return;
+    const k = scale * dpr;
+    if (stroke.t === 'erase') {   // silgi: kayıtlı görüntünün üstünde canlı silme
+      const ctx = clearCtx(dBase);
+      ctx.drawImage(snap, 0, 0);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      drawStroke(ctx, stroke, k);
+      return;
+    }
+    const ctx = clearCtx(dLive);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    drawStroke(ctx, stroke, k);
+  }
+  const queueLive = () => { if (!rafId) rafId = requestAnimationFrame(renderLive); };
+  dLive.addEventListener('pointerdown', e => {
+    if (panMode || stroke) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { dLive.setPointerCapture(e.pointerId); } catch (err) { /* bazı tarayıcılarda olmayabilir */ }
+    const t = pen.tool;
+    stroke = { id: uid(), t, c: pen.color, w: dSize(t), a: dAlpha(t), p: [] };
+    if (t === 'pen' && e.pointerType === 'pen') stroke.pr = 1;
+    stroke.pid = e.pointerId;
+    dLive.style.mixBlendMode = t === 'hl' ? 'multiply' : 'normal';
+    if (t === 'erase') {
+      snap = snap || document.createElement('canvas');
+      snap.width = dBase.width; snap.height = dBase.height;
+      const sx = snap.getContext('2d'); sx.clearRect(0, 0, snap.width, snap.height); sx.drawImage(dBase, 0, 0);
+    }
+    addPt(e); queueLive();
+  });
+  dLive.addEventListener('pointermove', e => {
+    if (!stroke || e.pointerId !== stroke.pid) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) addPt(ev);
+    queueLive();
+  });
+  function endStroke(e) {
+    if (!stroke || (e && e.pointerId !== stroke.pid)) return;
+    const s = stroke; stroke = null;
+    delete s.pid;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    const tiny = SHAPES.has(s.t) && Math.hypot(s.p[2] - s.p[0], s.p[3] - s.p[1]) < 3;
+    if (!s.p.length || tiny) { redrawDraw(); return; }
+    s.p = s.p.map((v, i) => s.pr && i % 3 === 2 ? v : Math.round(v));   // koordinatlar tam sayı (kayıt küçük kalsın)
+    const dr = drawing();
+    dr.strokes.push(s);
+    hist.undo.push({ add: s }); hist.redo = [];
+    const k = scale * dpr;
+    clearCtx(dLive);
+    if (s.t === 'erase') redrawDraw();
+    else { const ctx = dBase.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); drawStroke(ctx, s, k); }
+    // sayfanın sonuna yaklaşınca sayfa kendiliğinden uzar
+    const maxY = s.p.filter((v, i) => i % (s.pr ? 3 : 2) === 1 || (SHAPES.has(s.t) && i === 3)).reduce((m, v) => Math.max(m, v), 0);
+    if (maxY > dr.h - 120) { dr.h += DRAW_ADD; sizeDraw(); }
+    save(); updateDrawBar();
+  }
+  dLive.addEventListener('pointerup', endStroke);
+  dLive.addEventListener('pointercancel', endStroke);
+  dLive.addEventListener('lostpointercapture', endStroke);
+
+  /* -- geri al / yinele / temizle -- */
+  function undoDraw() {
+    const e = hist.undo.pop(); if (!e) return;
+    const dr = drawing();
+    if (e.add) dr.strokes = dr.strokes.filter(x => x !== e.add);
+    else if (e.clear) dr.strokes = e.clear.slice();
+    hist.redo.push(e); redrawDraw(); save(); updateDrawBar();
+  }
+  function redoDraw() {
+    const e = hist.redo.pop(); if (!e) return;
+    const dr = drawing();
+    if (e.add) dr.strokes.push(e.add);
+    else if (e.clear) dr.strokes = [];
+    hist.undo.push(e); redrawDraw(); save(); updateDrawBar();
+  }
+  $('dUndo').addEventListener('click', undoDraw);
+  $('dRedo').addEventListener('click', redoDraw);
+  let clearTimer = null;
+  $('dClear').addEventListener('click', () => {
+    const b = $('dClear');
+    if (!peekDrawing().strokes.length) return;
+    if (!b.classList.contains('confirm')) {
+      b.classList.add('confirm'); b.textContent = 'hepsi silinsin mi?';
+      clearTimer = setTimeout(() => { b.classList.remove('confirm'); b.textContent = 'Temizle'; }, 4000);
+      return;
+    }
+    clearTimeout(clearTimer); b.classList.remove('confirm'); b.textContent = 'Temizle';
+    const dr = drawing();
+    hist.undo.push({ clear: dr.strokes.slice() }); hist.redo = [];
+    dr.strokes = []; redrawDraw(); save(); updateDrawBar();
+    status('Çizim temizlendi (geri almak için ↶)');
+  });
+  document.addEventListener('keydown', e => {
+    if (view !== 'notes' || noteMode !== 'draw' || !(e.ctrlKey || e.metaKey)) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undoDraw(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redoDraw(); }
+  });
+
+  /* -- araç çubuğu -- */
+  function buildDrawBar() {
+    const tools = $('dTools');
+    tools.textContent = '';
+    for (const [t, d] of Object.entries(DTOOLS)) {
+      const b = el('button', { type: 'button', className: 'dtool', title: d.name,
+        innerHTML: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DICONS[t]}</svg>` });
+      b.dataset.tool = t;
+      b.setAttribute('aria-label', d.name);
+      b.addEventListener('click', () => { pen.tool = t; panMode = false; saveDp(); updateDrawBar(); });
+      tools.append(b);
+    }
+    const cols = $('dColors');
+    cols.textContent = '';
+    for (const c of DCOLORS) {
+      const b = el('button', { type: 'button', className: 'dcol', title: c });
+      b.style.background = c;
+      b.dataset.c = c;
+      b.setAttribute('aria-label', `Kalem rengi ${c}`);
+      b.addEventListener('click', () => { pen.color = c; if (pen.tool === 'erase') pen.tool = 'pen'; saveDp(); updateDrawBar(); });
+      cols.append(b);
+    }
+    const pick = el('input', { type: 'color', id: 'dColorPick', title: 'Başka bir renk seç' });
+    pick.setAttribute('aria-label', 'Başka bir kalem rengi');
+    pick.addEventListener('input', () => { pen.color = pick.value; if (pen.tool === 'erase') pen.tool = 'pen'; saveDp(); updateDrawBar(); });
+    cols.append(pick);
+  }
+  function updateDrawBar() {
+    const t = pen.tool;
+    for (const b of document.querySelectorAll('.dtool')) b.setAttribute('aria-pressed', String(!panMode && b.dataset.tool === t));
+    for (const b of document.querySelectorAll('.dcol')) b.setAttribute('aria-pressed', String(b.dataset.c.toLowerCase() === pen.color.toLowerCase()));
+    $('dColorPick').value = /^#[0-9a-f]{6}$/i.test(pen.color) ? pen.color : '#000000';
+    $('dSize').value = dSize(t); $('dSizeV').textContent = dSize(t);
+    $('dAlpha').value = dAlpha(t); $('dAlphaV').textContent = '%' + dAlpha(t);
+    $('dAlpha').disabled = t === 'erase';
+    const pv = $('dPreview'), px = Math.max(2, Math.min(44, dSize(t) * Math.max(scale, 0.5)));
+    pv.style.width = pv.style.height = px + 'px';
+    pv.style.borderRadius = t === 'marker' || t === 'hl' ? '3px' : '50%';
+    pv.style.background = t === 'erase' ? 'transparent' : pen.color;
+    pv.style.border = t === 'erase' ? '2px dashed var(--ink-soft)' : '1px solid rgba(0,0,0,.2)';
+    pv.style.opacity = t === 'erase' ? 1 : dAlpha(t) / 100;
+    $('dPan').setAttribute('aria-pressed', String(panMode));
+    dSheet.classList.toggle('pan', panMode);
+    dSheet.dataset.tool = panMode ? 'pan' : t;
+    $('dUndo').disabled = !hist.undo.length;
+    $('dRedo').disabled = !hist.redo.length;
+    $('dBg').value = peekDrawing().bg || 'lined';
+    $('dClear').disabled = !peekDrawing().strokes.length;
+  }
+  $('dSize').addEventListener('input', e => { pen.size[pen.tool] = +e.target.value; saveDp(); updateDrawBar(); });
+  $('dAlpha').addEventListener('input', e => { pen.alpha[pen.tool] = +e.target.value; saveDp(); updateDrawBar(); });
+  $('dPan').addEventListener('click', () => { panMode = !panMode; updateDrawBar(); });
+  $('dBg').addEventListener('change', e => { pen.bg = e.target.value; saveDp(); drawing().bg = e.target.value; save(); sizeDraw(); });
+  $('dMore').addEventListener('click', () => {
+    const dr = drawing(); dr.h += DRAW_ADD; save(); sizeDraw();
+    status('Çizim sayfası uzatıldı ↓');
+  });
+
+  /* -- dışa aktarma (PNG) ve yazdırma -- */
+  function exportDrawing(k = 1.5) {
+    const dr = peekDrawing(), W = Math.round(DRAW_W * k);
+    // boş kalan alt kısmı kes: en alttaki çizginin biraz altına kadar
+    let maxY = 0;
+    for (const s of dr.strokes) {
+      const st = s.pr ? 3 : 2;
+      for (let i = 1; i < s.p.length; i += st) maxY = Math.max(maxY, s.p[i] + (SHAPES.has(s.t) ? 0 : s.w));
+      if (SHAPES.has(s.t) && s.p.length >= 4) maxY = Math.max(maxY, s.p[3], s.p[1]);
+    }
+    const H = Math.round(Math.min(dr.h, Math.max(400, maxY + 80)) * k);
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const o = out.getContext('2d');
+    o.fillStyle = getComputedStyle(dSheet).backgroundColor || '#fff';
+    o.fillRect(0, 0, W, H);
+    const g = 40 * k;
+    o.strokeStyle = 'rgba(47,111,224,.22)'; o.fillStyle = 'rgba(0,0,0,.25)'; o.lineWidth = 1;
+    if (dr.bg === 'lined') for (let y = g; y < H; y += g) { o.beginPath(); o.moveTo(0, y); o.lineTo(W, y); o.stroke(); }
+    if (dr.bg === 'grid') {
+      o.strokeStyle = 'rgba(27,27,27,.12)';
+      for (let y = g; y < H; y += g) { o.beginPath(); o.moveTo(0, y); o.lineTo(W, y); o.stroke(); }
+      for (let x = g; x < W; x += g) { o.beginPath(); o.moveTo(x, 0); o.lineTo(x, H); o.stroke(); }
+    }
+    if (dr.bg === 'dots') for (let y = g / 2; y < H; y += g) for (let x = g / 2; x < W; x += g) { o.beginPath(); o.arc(x, y, 1.6, 0, Math.PI * 2); o.fill(); }
+    const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
+    const l = layer.getContext('2d'); l.setTransform(k, 0, 0, k, 0, 0);
+    for (const s of dr.strokes) drawStroke(l, s, k);
+    o.drawImage(layer, 0, 0);
+    return out;
+  }
+  $('dSave').addEventListener('click', () => {
+    if (!peekDrawing().strokes.length) { status('Çizim boş.'); return; }
+    exportDrawing(2).toBlob(async b => {
+      if (b && await saveFile(`not-defterim-cizim-${cur}.png`, b, 'image/png')) status('Çizim resim olarak indirildi ✓');
+    }, 'image/png');
+  });
+  // yazdırmadan önce: çizimi resim olarak notların altına koy
+  function prepareDrawPrint() {
+    const img = $('drawPrint');
+    if (peekDrawing().strokes.length) img.src = exportDrawing(1.5).toDataURL('image/png');
+    else img.removeAttribute('src');
+    return peekDrawing().strokes.length > 0;
+  }
+
+  /* -- yazı / çizim seçimi -- */
+  function setNoteMode(m) {
+    noteMode = m;
+    try { localStorage.setItem(NOTEMODE_KEY, m); } catch (e) { /* önemli değil */ }
+    renderDraw();
+  }
+  for (const b of document.querySelectorAll('#noteMode button')) b.addEventListener('click', () => setNoteMode(b.dataset.mode));
+  function renderDraw() {
+    if (drawKey !== cur) { drawKey = cur; hist.undo = []; hist.redo = []; }
+    for (const b of document.querySelectorAll('#noteMode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === noteMode));
+    const draw = noteMode === 'draw';
+    document.querySelector('.notes').classList.toggle('draw-mode', draw);
+    $('drawPanel').hidden = !draw;
+    const n = peekDrawing().strokes.length;
+    $('drawCount').hidden = !n || draw;   // yazı görünümündeyken: bu günün çizimi var
+    if (draw) { updateDrawBar(); sizeDraw(); }
+  }
+  let drawResize = 0;
+  window.addEventListener('resize', () => { clearTimeout(drawResize); drawResize = setTimeout(() => { sizeDraw(); updateDrawBar(); }, 120); });
+  buildDrawBar();
+  function renderAll() { applySettings(); renderHeader(); renderTasks(); renderCats(); renderHabits(); renderUpcoming(); renderSide(); renderCalendar(); renderDraw(); }
   /* ---------- Uygulama olarak yükleme (PWA) ----------
      sw.js sayfayı ve Firebase kodunu telefona kaydeder: internet yokken de açılır.
      Tarayıcı "yüklenebilir" derse alttaki satırda "Uygulama olarak yükle" düğmesi çıkar. */
