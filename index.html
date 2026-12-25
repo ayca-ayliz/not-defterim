@@ -268,9 +268,23 @@
   .group-name {
     flex: 1; min-width: 0;
     font-size: 20px; font-weight: 700;
-    padding: 0 6px; overflow-wrap: anywhere;
+    padding: 0 6px; overflow-wrap: break-word;   /* kelimenin ortasından bölünmesin */
   }
   .group-count { color: var(--ink-soft); font-size: 15px; white-space: nowrap; }
+  .nocarry { flex: none; font: 600 12px "Segoe UI", Arial, sans-serif; padding: 1px 8px; border-radius: 10px; border: 1.5px dashed var(--ink-soft); color: var(--ink-soft); white-space: nowrap; }
+  .nocarry[hidden] { display: none; }
+  .nocarry .ni { display: none; }
+  @media (max-width: 760px) { .nocarry { padding: 0 5px; font-size: 14px; } .nocarry .nt { display: none; } .nocarry .ni { display: inline; } .group-name { min-width: 5em; } .group-head { gap: 3px; } }
+  .nocarry:hover { background: var(--hl); color: var(--ink); }
+  .carry-pick { border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 15%, transparent); padding-bottom: 6px; margin-bottom: 4px; }
+  .carry-pick label { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 16px; cursor: pointer; border-radius: 8px; }
+  .carry-pick label:hover { background: var(--hl); }
+  .carry-pick input { width: 18px; height: 18px; accent-color: var(--ink); flex: none; }
+  .carry-pick label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .carry-pick label small { color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+  .carry-note { font: 12px "Segoe UI", Arial, sans-serif; color: var(--ink-soft); padding: 2px 10px; max-width: 260px; }
+  #dayMenu button:disabled { opacity: .4; cursor: default; }
+  #dayMenu button:disabled::after { content: none; }
   .group .round.add { width: 26px; height: 26px; font-size: 17px; }
   .group-body { padding-left: 14px; border-left: 3px solid color-mix(in srgb, var(--ink) 15%, transparent); margin-left: 11px; }
   .group.collapsed .group-body { display: none; }
@@ -1747,6 +1761,10 @@
     });
 
     const count = el('span', { className: 'group-count', textContent: items.length ? `(${items.length})` : '' });
+    // bu liste devredilmiyorsa: küçük etiket (tıklayınca yeniden devredilir)
+    const noCarry = el('button', { type: 'button', className: 'nocarry', innerHTML: '<span class="ni">⊘</span><span class="nt">devredilmez</span>', title: 'Bu listenin görevleri "devret" ile taşınmaz. Tıklayınca yeniden devredilir.' });
+    noCarry.hidden = !L.noCarry;
+    noCarry.addEventListener('click', () => { L.noCarry = false; renderTasks(); save(); });
 
     const add = el('button', { className: 'round add', textContent: '+', title: 'Bu listeye görev ekle' });
     add.setAttribute('aria-label', 'Bu listeye görev ekle');
@@ -1777,7 +1795,7 @@
     for (const t of items) body.append(taskRow(t, false));
     if (!items.length) body.append(el('li', { className: 'group-empty', textContent: 'Bu listeye görev eklemek için yanındaki + düğmesine tıkla.' }));
 
-    g.append(el('div', { className: 'group-head' }, [grip, fold, name, count, pr, add, del]), body);
+    g.append(el('div', { className: 'group-head' }, [grip, fold, name, noCarry, count, pr, add, del]), body);
     return g;
   }
 
@@ -2011,15 +2029,46 @@
     showCarryMsg(moving.length, to);
   }
 
+  // Hangi listeler devredilir: her listenin kendi ayarı (L.noCarry), listesiz görevler için settings.carryMain.
+  // Devret menüsünde işaretlenip kaldırılan seçim hatırlanır.
+  const listCarries = id => {
+    if (!id) return settings().carryMain !== false;
+    const L = lists().find(x => x.id === id);
+    return !(L && L.noCarry);
+  };
+  const carrySelected = () => carryable().filter(t => listCarries(listOf(t)));
   $('carryBtn').addEventListener('click', e => {
     e.stopPropagation();
     if (!dayMenu.hidden && dayMenu.dataset.owner === 'carry') { closeDayMenu(); return; }
-    const n = carryable().length;
-    if (!n) return;
-    openDayMenu($('carryBtn'), `Bitmemiş ${n} görevi şuraya devret:`, [
+    if (!carryable().length) return;
+    openDayMenu($('carryBtn'), '', [
       ['ertesi gün ›', shift(cur, 1)],
       ['bugün', toKey(new Date())]
-    ], k => moveTasks(carryable(), k), 'carry');
+    ], k => moveTasks(carrySelected(), k), 'carry');
+    // listeleri seçme kutuları: menünün başına
+    const open = carryable(), groups = [];
+    for (const L of lists()) { const n = open.filter(t => listOf(t) === L.id).length; if (n) groups.push([L.id, L.name || 'İsimsiz liste', n]); }
+    const mainN = open.filter(t => !listOf(t)).length;
+    if (mainN) groups.push(['', 'Listesiz görevler', mainN]);
+    const box = el('div', { className: 'carry-pick' }, [el('div', { className: 'menu-title', textContent: 'Hangi listeler devredilsin?' })]);
+    const title = dayMenu.querySelector('.menu-title');
+    const refresh = () => {
+      const n = carrySelected().length;
+      title.textContent = n ? `Seçili ${n} görevi şuraya devret:` : 'Devredilecek liste seçilmedi.';
+      for (const b of dayMenu.querySelectorAll('button[role="menuitem"], .day-pick button')) b.disabled = !n;
+    };
+    for (const [id, name, n] of groups) {
+      const cb = el('input', { type: 'checkbox', checked: listCarries(id) });
+      cb.addEventListener('change', () => {
+        if (id) { const L = lists().find(x => x.id === id); if (L) L.noCarry = !cb.checked; }
+        else settings().carryMain = cb.checked;
+        save(); refresh(); renderTasks();
+      });
+      box.append(el('label', {}, [cb, el('span', { textContent: name }), el('small', { textContent: `${n} görev` })]));
+    }
+    box.append(el('div', { className: 'carry-note', textContent: 'Seçimin hatırlanır; işaretsiz listeler bir dahaki sefere de devredilmez.' }));
+    dayMenu.insertBefore(box, title);
+    refresh();
   });
 
   /* ---------- Gün seçme menüsü (devret ve tek görev için ortak) ---------- */
