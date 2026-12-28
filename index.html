@@ -284,6 +284,8 @@
   .carry-pick input { width: 18px; height: 18px; accent-color: var(--ink); flex: none; }
   .carry-pick label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .carry-pick label small { color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+  .ver-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font: 14px "Segoe UI", Arial, sans-serif; color: var(--ink-soft); }
+  .ver-row button { font: 600 14px "Segoe UI", Arial, sans-serif; padding: 4px 12px; border-radius: 8px; border: 1.5px solid currentColor; }
   .carry-note { font: 12px "Segoe UI", Arial, sans-serif; color: var(--ink-soft); padding: 2px 10px; max-width: 260px; }
   #dayMenu button:disabled { opacity: .4; cursor: default; }
   #dayMenu button:disabled::after { content: none; }
@@ -1471,6 +1473,7 @@
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </div>
+  <div class="ver-row"><span>Sürüm <b id="appVer">13</b></span><button id="forceUpd" type="button">⟳ Güncelle</button></div>
   <div class="set-actions">
     <button id="resetSet">Varsayılana dön</button>
     <button id="closeSet">Tamam</button>
@@ -2901,6 +2904,17 @@
     if (await saveFile(`not-defterim-yedek-${toKey(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json')) status('Yedek indirildi ✓');
   });
   $('importBtn').addEventListener('click', () => $('importFile').click());
+  // Uygulama eski sürümde kaldıysa: önbelleği temizle, son sürümü yükle (notlar etkilenmez)
+  $('forceUpd').addEventListener('click', async () => {
+    writeNow();
+    $('forceUpd').textContent = 'güncelleniyor…';
+    try {
+      if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+    } catch (e) {}
+    location.reload();
+  });
 
   /* Dışarıda (ör. bir yapay zekâya) hazırlatılan dosyalar için hoşgörülü okuma:
      eksik kimlikler üretilir, tarih ve saat biçimleri düzeltilir, liste ve kategori ADLARI da kabul edilir. */
