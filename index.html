@@ -73,6 +73,8 @@
   }
   .editable:hover, .editable:focus, .editable:focus-within { background: var(--hl); outline: none; }
   [data-ph]:empty::before { content: attr(data-ph); color: #a9a78a; }
+  /* görevlerde Shift+Enter ile yazılan alt satırlar görünsün */
+  .task .text, .ghost .gtext, #printOne li .tx { white-space: pre-wrap; }
 
   /* ---------- Üst kısım ---------- */
   header {
@@ -1464,6 +1466,7 @@
     <div class="backup">
       <button id="exportBtn" type="button">Yedeği indir</button>
       <button id="importBtn" type="button">Yedekten yükle</button>
+      <button id="sampleBtn" type="button" title="Dışarıda liste hazırlatırken örnek olarak verilecek dosya">Örnek dosya indir</button>
       <button id="installBtn" type="button" hidden>📲 Uygulama olarak yükle</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
@@ -1652,9 +1655,25 @@
     text.dataset.id = t.id;
     text.addEventListener('input', () => {
       if (!text.textContent.trim()) text.textContent = '';
-      t.text = text.textContent; save(); updateCarryBtn();
+      t.text = text.textContent.replace(/\n+$/, ''); save(); updateCarryBtn();
     });
     text.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.shiftKey) {   // Shift+Enter: aynı görevde alt satıra geç
+        e.preventDefault();
+        const sel = getSelection();
+        if (!sel.rangeCount) return;
+        const r = sel.getRangeAt(0);
+        r.deleteContents();
+        const rest = document.createRange(); rest.selectNodeContents(text); rest.setStart(r.endContainer, r.endOffset);
+        // sonda tek satır sonu görünmez: imleç yeni satıra insin diye ikinci bir tane eklenir (kayıtta kırpılır)
+        const n = document.createTextNode(!rest.toString().length ? '\n\n' : '\n');
+        r.insertNode(n);
+        r.setStart(n, 1); r.collapse(true);
+        sel.removeAllRanges(); sel.addRange(r);
+        text.normalize();
+        text.dispatchEvent(new Event('input'));
+        return;
+      }
       if (e.key === 'Enter') { e.preventDefault(); addTask(t.id, listOf(t)); }
       if (e.key === 'Backspace' && !text.textContent) { e.preventDefault(); removeTask(t.id, true); }
     });
@@ -2882,13 +2901,94 @@
     if (await saveFile(`not-defterim-yedek-${toKey(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json')) status('Yedek indirildi ✓');
   });
   $('importBtn').addEventListener('click', () => $('importFile').click());
+
+  /* Dışarıda (ör. bir yapay zekâya) hazırlatılan dosyalar için hoşgörülü okuma:
+     eksik kimlikler üretilir, tarih ve saat biçimleri düzeltilir, liste ve kategori ADLARI da kabul edilir. */
+  function normalizeImport(d) {
+    if (!d || typeof d !== 'object') return d;
+    if (!Array.isArray(d.categories)) d.categories = [];
+    if (!d.days || typeof d.days !== 'object') return d;
+    const isoKey = k => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+      let m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(k);   // 25.12.2026 → 2026-12-25
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      m = /^(\d{4})[./](\d{1,2})[./](\d{1,2})$/.exec(k);
+      return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null;
+    };
+    const time = v => { if (!v) return ''; const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(v).trim()); return m ? normTime(m[1].padStart(2, '0') + m[2]) : ''; };
+    const low = x => String(x || '').trim().toLocaleLowerCase('tr');
+    // görev listeleri: ["Ders", ...] ya da [{ name }] da olur; aynı adlı mevcut liste yeniden açılmaz
+    const lid = {};
+    for (const L of lists()) lid[low(L.name)] = L.id;
+    const inLists = [];
+    for (let L of Array.isArray(d.taskLists) ? d.taskLists : []) {
+      if (typeof L === 'string') L = { name: L };
+      if (!L || !L.name) continue;
+      const known = lid[low(L.name)];
+      if (L.id && !known) lid[low(L.name)] = L.id;
+      if (!L.id) L.id = known || uid();
+      lid[low(L.name)] = lid[low(L.name)] || L.id;
+      lid[low(L.id)] = L.id;
+      if (!known) inLists.push(L);
+    }
+    d.taskLists = inLists;
+    const listFor = v => { if (!v) return ''; const k = low(v); if (lid[k]) return lid[k]; const id = uid(); lid[k] = id; d.taskLists.push({ id, name: String(v).trim() }); return id; };
+    const ecat = v => { if (!v) return ''; const k = low(v); const c = evCats().find(c => low(c.id) === k || low(c.name) === k || low(c.name).split(' /')[0] === k); return c ? c.id : ''; };
+    const days = {};
+    for (const [k0, v] of Object.entries(d.days)) {
+      const k = isoKey(k0);
+      if (!k || !v || typeof v !== 'object') continue;
+      const day = Object.assign({}, v);
+      day.tasks = (Array.isArray(v.tasks) ? v.tasks : []).map(t => typeof t === 'string' ? { text: t } : t).filter(t => t && t.text)
+        .map(t => Object.assign({ prio: '' }, t, { id: t.id || uid(), done: !!t.done, list: listFor(t.list) }));
+      day.events = (Array.isArray(v.events) ? v.events : []).filter(x => x && (x.name || x.time))
+        .map(x => Object.assign({ loc: '', desc: '' }, x, { id: x.id || uid(), time: time(x.time), end: time(x.end), cat: ecat(x.cat),
+          allDay: !!x.allDay || (!x.time && !x.end), repeat: x.repeat === 'weekly' ? 'weekly' : '', skip: Array.isArray(x.skip) ? x.skip : [] }));
+      day.shopping = (Array.isArray(v.shopping) ? v.shopping : []).map(x => typeof x === 'string' ? { text: x } : x).filter(x => x && x.text)
+        .map(x => Object.assign({}, x, { id: x.id || uid(), done: !!x.done }));
+      day.expenses = (Array.isArray(v.expenses) ? v.expenses : []).filter(x => x && (x.desc || x.amount))
+        .map(x => Object.assign({}, x, { id: x.id || uid(), amount: String(x.amount == null ? '' : x.amount).replace('.', ','), cat: x.cat || 'Diğer' }));
+      for (const x of day.expenses) if (!d.categories.includes(x.cat)) d.categories.push(x.cat);
+      days[k] = days[k] ? mergeDay(day, days[k]) : day;
+    }
+    d.days = days;
+    if (Array.isArray(d.habits)) d.habits = d.habits.map(h => typeof h === 'string' ? { text: h } : h).filter(h => h && h.text).map(h => ({ id: h.id || uid(), text: h.text }));
+    return d;
+  }
+
+  // Örnek dosya: dışarıda hazırlatılacak listeler için birebir biçim
+  $('sampleBtn').addEventListener('click', async () => {
+    const k = toKey(new Date()), k2 = shift(k, 1);
+    const sample = {
+      categories: ['Market', 'Ulaşım'],
+      taskLists: [{ id: 'liste-ders', name: 'Ders çalışma' }],
+      habits: [{ id: 'aliskanlik-1', text: '20 dk yürüyüş' }],
+      days: {
+        [k]: {
+          tasks: [
+            { id: 'gorev-1', text: 'Veri tabanı tekrarı', done: false, list: 'liste-ders' },
+            { id: 'gorev-2', text: 'Fatura öde', done: false, list: '' }
+          ],
+          events: [
+            { id: 'etkinlik-1', name: 'Web Tasarımı I', time: '08:40', end: '12:30', allDay: false, cat: 'ders', loc: 'Y319', desc: 'teori + uygulama', repeat: 'weekly' },
+            { id: 'etkinlik-2', name: 'Proje teslimi', time: '', end: '', allDay: true, cat: 'odev', loc: '', desc: '', repeat: '' }
+          ],
+          shopping: [{ id: 'alisveris-1', text: 'Süt', done: false }],
+          expenses: [{ id: 'harcama-1', desc: 'Otobüs kartı', cat: 'Ulaşım', amount: '50,00' }],
+          notes: 'Gün sonu notu buraya.'
+        },
+        [k2]: { tasks: [{ id: 'gorev-3', text: 'Java ödevi', done: false, list: 'liste-ders' }] }
+      }
+    };
+    if (await saveFile('not-defterim-ornek.json', JSON.stringify(sample, null, 2), 'application/json')) status('Örnek dosya indirildi ✓');
+  });
   $('importFile').addEventListener('change', e => {
     const f = e.target.files[0];
     if (!f) return;
     const r = new FileReader();
     r.onload = () => {
       try {
-        const d = JSON.parse(r.result);
+        const d = normalizeImport(JSON.parse(r.result));
         if (!valid(d)) throw new Error('biçim');
         // yedek mevcut defterin üstüne yazılmaz, onunla birleştirilir (hiçbir görev/not kaybolmaz)
         state = mergeState(state, d); renderAll(); writeNow(); status('Yedek defterle birleştirildi ✓');
